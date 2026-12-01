@@ -627,6 +627,30 @@
     <button type="button" id="genreSheetSave" class="sheetApply">Save</button>
     <button type="button" id="genreSheetCancel" class="sheetCancel">Cancel</button>
   </div>
+  <div id="addDetailsBackdrop" class="sheetBackdrop hidden"></div>
+  <div id="addDetailsSheet" class="bottomSheet addDetailsSheet hidden" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="addDetailsTitle">
+    <h3 id="addDetailsTitle">Added to your list</h3>
+    <div class="addDetailsSection">
+      <div class="addDetailsHead">
+        <label for="addDetailsNote" class="addDetailsLabel">Note</label>
+        <span class="notesPrivate" title="Notes and labels are private: only you can see them">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+          Only you
+        </span>
+      </div>
+      <textarea id="addDetailsNote" class="commentInput addDetailsNote" rows="2" maxlength="2000" placeholder="Add a note"></textarea>
+    </div>
+    <div class="addDetailsSection">
+      <p id="addDetailsLabelsTitle" class="addDetailsLabel">Labels</p>
+      <div id="addDetailsLabels" class="chips addDetailsChips" role="group" aria-labelledby="addDetailsLabelsTitle"></div>
+      <form id="addDetailsLabelForm" class="genreSheetAdd" autocomplete="off">
+        <input type="text" id="addDetailsLabelInput" class="genreSheetInput" maxlength="30" placeholder="New label" enterkeyhint="done" aria-label="New label">
+        <button type="submit" class="genreSheetAddButton">Add</button>
+      </form>
+    </div>
+    <button type="button" id="addDetailsSave" class="sheetApply">Save</button>
+    <button type="button" id="addDetailsSkip" class="sheetCancel">Skip</button>
+  </div>
   <div id="pickSheetBackdrop" class="sheetBackdrop hidden"></div>
   <div id="pickSheet" class="bottomSheet hidden" role="dialog" aria-modal="true" aria-labelledby="pickSheetTitle">
     <h3 id="pickSheetTitle">What should you watch?</h3>

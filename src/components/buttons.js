@@ -7,6 +7,7 @@ import addSwrlToList from '../actions/addSwrlToList';
 import showRequireLoginScreen from '../components/requireLoginScreen';
 import { markRecommendationAsRead } from '../actions/markRecommendationAsRead';
 import { showToasterMessage } from './toaster';
+import { openAddDetails } from './addDetailsSheet';
 import { Constant } from '../constants/Constant';
 import { DISCOVER, SEARCH, INBOX, YOUR_LIST } from '../constants/View';
 import { Swrl } from '../model/swrl';
@@ -120,6 +121,12 @@ export function addAddButton(view, div, swrl, firestore, swrlsContainer, recomme
                     div.querySelector('.swrlNotDone').classList.remove('hidden');
                     if (view === INBOX) {
                         markRecommendationAsRead(div, recommendation, firestore);
+                    }
+                    if (view === SEARCH && div.closest('#searchResults')) {
+                        // from search: keep why it is on my list while it is fresh (a note, labels);
+                        // the sheet says it was added, so no toast
+                        openAddDetails(swrl, firestore, div.querySelector('.swrlAdded'));
+                        return;
                     }
                     showToasterMessage('Added ' + swrl.details.title + ' to your list', wasDone ? {} : {
                         // the same as tapping the button again: it removes it and says so
