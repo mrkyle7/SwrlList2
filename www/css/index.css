@@ -6494,3 +6494,40 @@ body.imageViewerOpen {
 @media (prefers-reduced-motion: reduce) {
     .imageViewer.open { animation: none; }
 }
+
+/* --- After "Add to list" in search: a note and labels (components/addDetailsSheet.js) --- */
+.addDetailsSheet:focus {
+    outline: none;
+}
+.addDetailsSheet h3 {
+    margin-bottom: 16px;
+    overflow-wrap: anywhere;
+}
+.addDetailsSection {
+    margin-bottom: 16px;
+}
+.addDetailsHead {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+.addDetailsLabel {
+    display: block;
+    margin: 0 0 8px;
+    font-size: 15px;
+    font-weight: 700;
+}
+.addDetailsNote {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 72px;
+    resize: vertical;
+}
+/* many labels: they scroll inside the sheet, which stays on the screen */
+.addDetailsChips {
+    max-height: 160px;
+    margin-bottom: 8px;
+    overflow-y: auto;
+}

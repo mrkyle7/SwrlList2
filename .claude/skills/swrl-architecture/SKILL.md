@@ -151,6 +151,7 @@ containers that views attach into.
   the live list replacing the saved copy), false for taps here and the server
   confirming them. Your list redraws in place only on remote changes that
   change what it shows (`showList(..., {quiet: true})`).
+- **Adding from search:** `addAddButton` (in `components/buttons.js`) opens `components/addDetailsSheet.js` when the card is inside `#searchResults` (the home strip also renders `SEARCH` cards, and does not). Save calls `setSwrlLabels` and `addPrivateComment`, and tells the note cache (`rememberNotes`).
 - **Full-screen images:** `components/imageViewer.js` (`makeImageZoomable`,
   `showImageViewer`) with `model/imageSize.js` (`largeImage`, a sharper copy
   per source). Its popstate listener is added at import, before index.js's
