@@ -1,3 +1,4 @@
+import { runDates, runEnded, venueMapUrl } from '../model/show';
 import { Details } from '../model/details';
 import {
     castAndCrew, peopleToShow, detailFacts, groupLinks, initials, hueFor, PEOPLE_SHOWN
@@ -278,6 +279,61 @@ export function buildLinks(details) {
         });
         section.appendChild(rows);
         body.appendChild(section);
+    });
+    return block;
+}
+
+/**
+ * A show's venues, live from Data Thistle (never saved): where, when, how many
+ * performances, the lowest price, a map and a booking link. Once the run has
+ * ended it just says so (venue details are only for events still to come).
+ *
+ * @param {Details} details
+ * @return {HTMLElement | undefined}
+ */
+export function buildShowVenues(details) {
+    const show = details.show;
+    if (!show) return undefined;
+    const { block, body } = pageBlock('Where and when');
+    if (runEnded(show)) {
+        body.appendChild(element('p', 'pageEmpty', `This run has ended (${runDates(show.start, show.end).replace(/^Ended /, '')}).`));
+        return block;
+    }
+    const venues = show.venues || [];
+    if (venues.length === 0) {
+        const where = [show.venue, show.town].filter(Boolean).join(', ');
+        if (!where) return undefined;
+        body.appendChild(element('p', 'showVenueWhere', where));
+        return block;
+    }
+    venues.forEach(venue => {
+        const card = element('div', 'showVenue');
+        card.appendChild(element('p', 'showVenueName', [venue.name, venue.town].filter(Boolean).join(', ')));
+        const address = [venue.address, venue.postcode].filter(Boolean).join(', ');
+        if (address) card.appendChild(element('p', 'showVenueAddress', address));
+        const when = [runDates(venue.start, venue.end),
+            venue.performances > 1 ? `${venue.performances} performances` : '',
+            typeof venue.fromPrice === 'number' ? `from £${venue.fromPrice % 1 === 0 ? venue.fromPrice : venue.fromPrice.toFixed(2)}` : '']
+            .filter(Boolean).join(' · ');
+        if (when) card.appendChild(element('p', 'showVenueWhen', when));
+        const actions = element('div', 'showVenueActions');
+        if (venue.booking) {
+            const book = /** @type {HTMLAnchorElement} */ (element('a', 'showVenueBook', 'Book tickets'));
+            book.href = venue.booking;
+            book.target = '_blank';
+            book.rel = 'noopener';
+            actions.appendChild(book);
+        }
+        const map = venueMapUrl(venue);
+        if (map) {
+            const link = /** @type {HTMLAnchorElement} */ (element('a', 'showVenueMap', 'Map'));
+            link.href = map;
+            link.target = '_blank';
+            link.rel = 'noopener';
+            actions.appendChild(link);
+        }
+        if (actions.childElementCount > 0) card.appendChild(actions);
+        body.appendChild(card);
     });
     return block;
 }

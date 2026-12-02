@@ -3,11 +3,12 @@ import { ReadSearch } from '../search/readSearch';
 import { ListenSearch } from '../search/listenSearch';
 import { PlaySearch } from '../search/playSearch';
 import { EatSearch } from '../search/eatSearch';
+import { GoSearch } from '../search/goSearch';
 import { AllSearch } from '../search/allSearch';
 import { Constant } from './Constant';
-import { Attribution, TMDB_ATTRIBUTION, BGG_ATTRIBUTION, GOOGLE_ATTRIBUTION } from './Attribution';
+import { Attribution, TMDB_ATTRIBUTION, BGG_ATTRIBUTION, GOOGLE_ATTRIBUTION, DATATHISTLE_ATTRIBUTION } from './Attribution';
 import { Search } from '../search/search';
-import { WhereFilter, FILM_FILTER, TV_FILTER, BOOK_FILTER, ALBUM_FILTER, PODCAST_FILTER, BOARDGAME_FILTER, VIDEOGAME_FILTER, RESTAURANT_FILTER } from './WhereFilter';
+import { WhereFilter, FILM_FILTER, TV_FILTER, BOOK_FILTER, ALBUM_FILTER, PODCAST_FILTER, BOARDGAME_FILTER, VIDEOGAME_FILTER, RESTAURANT_FILTER, SHOW_FILTER } from './WhereFilter';
 
 export class Category extends Constant {
     /**
@@ -132,7 +133,22 @@ export const ALL = new Category(
     'img/search-24px-white.svg',
     [FILM_FILTER, TV_FILTER, BOOK_FILTER, ALBUM_FILTER, PODCAST_FILTER, BOARDGAME_FILTER, VIDEOGAME_FILTER]);
 
-export const Categories = Object.freeze([WATCH, READ, LISTEN, PLAY, EAT]);
+/** Theatre and shows, from Data Thistle: plays, musicals, comedy, dance, panto. */
+export const GO = new Category(
+    7,
+    'go',
+    'Go',
+    'Nothing to see yet :( Try searching for a play, musical or comedy!',
+    'Nothing to see yet :( Try searching for a play, musical or comedy!',
+    'Search for a play, musical, comedy or show',
+    'Search by title, or a kind of show (musical, comedy)',
+    new GoSearch(),
+    '#D9576B',
+    'img/theatre-24px.svg',
+    [SHOW_FILTER],
+    DATATHISTLE_ATTRIBUTION);
+
+export const Categories = Object.freeze([WATCH, READ, LISTEN, PLAY, EAT, GO]);
 
 export const categoryFromId =
     /**

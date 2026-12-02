@@ -233,7 +233,9 @@ async function loadEntries(swrler, view, sort, typeFilter, firestore) {
                 console.error(error);
             }
         });
-    return sortListEntries(entries, sort);
+    // what they have started is on their In progress tab, not Later as well
+    const shown = view === SWRLER_LATER ? entries.filter(entry => !entry.inProgress) : entries;
+    return sortListEntries(shown, sort);
 }
 
 /**

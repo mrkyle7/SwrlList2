@@ -15,20 +15,21 @@ layout applies). Check signed in, signed out (anonymous) and as a friend.
 
 | Journey | Where in the code | Notes |
 | --- | --- | --- |
-| Home tiles (counts per category; five with Eat) | `views/homePage.js`, `model/listView.js` (`countsByCategory`, `inProgressByCategory`), `model/homeLayout.js` (`homeTileCounts`) | desktop shows the counts on the tile; phones with the Cards home layout (the default) show them as pills; phones with Tiles show the tiles only |
+| Home tiles (counts per category; six, with Eat and Go: a 2x3 grid on phones, one row of six on desktop) | `views/homePage.js`, `model/listView.js` (`countsByCategory`, `inProgressByCategory`), `model/homeLayout.js` (`homeTileCounts`) | desktop shows the counts on the tile; phones with the Cards home layout (the default) show them as pills; phones with Tiles show the tiles only |
 | Home "Swrled to you" strip (desktop, and phones with Cards) | `views/homePage.js` | |
 | Phone bottom bar (Cards home layout) | `components/phoneNav.js`, `StateController._switchCategory` | home and the category lists only; keeps the tab when switching category; no Search item (the round search button does that) |
 | Quick ways into search (home search box, Tiles header button, the round search button, sidebar Search) | `StateController.openSearchEverything`, `#homeSearch`, `#headerSearch` | the cursor lands in the box |
 | The search button (bottom right, phones; menu or swirl per Settings) | `components/quickAdd.js`, `model/quickAdd.js`, `StateController.openCategorySearch` | home and lists only; the toast and list ends sit above it |
 | "Added … to your list" toast with Undo | `components/buttons.js`, `components/toaster.js` | no Undo when adding cleared done |
-| Your list: card order and sort | `views/swrlList.js` (`loadSwrls`, `sortListEntries`, `inProgressFirst`) | |
-| Your list: Later / Watching / Done switch | `model/listStates.js`, `showListStates` in `components/listToolbar.js`, `views/swrlList.js` | first in the list toolbar, signed in only, with how many in each (`listStateCounts`, not changed by filters); Later is everything on the list (started first), Watching only the started, Done what I have done; kept when switching category, tab or filters; Pick for me only on Later; each part has its own empty message |
+| Your list: card order and sort | `views/swrlList.js` (`loadSwrls`, `sortListEntries`) | the chosen sort only (recently updated by default); nothing pinned |
+| Your list: Later / Watching / Done switch | `model/listStates.js`, `showListStates` in `components/listToolbar.js`, `views/swrlList.js` | first in the list toolbar, signed in only, with how many in each (`listStateCounts`, not changed by filters); Later is on the list and not started, Watching the started (never on Later too), Done what I have done; kept when switching category, tab or filters; Pick for me only on Later; each part has its own empty message |
 | Your list: card badges, my latest note, and quick buttons, compact and detailed | `components/swrl.js`, `components/buttons.js`, `#swrlButtons` in `www/index.html` | quick Start/Watching button is Your list only; the note line shows on every card of a swrl I have on a list (also inbox, search, a friend's page) |
 | My own genres / cuisines (Edit genres on the swrl page; Cuisine in Eat's filter) | `components/genreEditor.js`, `model/myGenres.js`, `firebase/genres.js` (`genresFor` applies them), `components/swrl.js` (card chips) | only for swrls on my lists; never changes the shared swrl |
 | Filter sheet and the count on the Filter button | `views/stateController.js` (`showFilters`, `applyFilters`, `_show*Filter`), `constants/Filter.js`, `model/listView.js` (`activeFilterCount`) | "In progress" left the sheet for Your list's switch; a filter that only means something on Your list must not be carried to Discover, Search or a swrler |
 | "Can't decide? Pick for me" | `components/tonightPicker.js` | tile captions |
 | Swrl page: header buttons and toggles (phone and desktop) | `views/swrlFullPage.js`, `#swrlPageButtons` | toggles must line up at 360px with the longest label |
-| Eat search: "Near me / In [town]" | `components/eatWhere.js`, `search/eatSearch.js` | only on the Eat search; changing it searches again |
+| Eat and Go search: "Near me / In [town]" | `components/eatWhere.js`, `search/eatSearch.js`, `search/goSearch.js` | only on the Eat and Go searches (one shared choice); changing it searches again |
+| A show's "Where and when" (Go) | `components/swrlPageSections.js` (`buildShowVenues`), `model/show.js` | venues live from Data Thistle, never saved; "This run has ended" after the last date |
 | Search results cards | `views/searchResults.js` → `components/swrl.js` | every search shows my own matching swrls first (that category's only), even when the sources fail; Search everything then adds each source as it answers |
 | Adding from search: the note and labels sheet | `components/addDetailsSheet.js`, `components/buttons.js` (`addAddButton`) | search results only; the home strip and inbox add without it |
 | Discover: list (leaves out what is on my list or done) | `views/swrlList.js` | |

@@ -91,6 +91,13 @@ resource "google_cloud_run_v2_service" "this" {
         cpu_idle = true
       }
 
+      # Go: where server.js keeps the renewed Data Thistle token pair
+      # (serverlib/datathistleAuth.js)
+      env {
+        name  = "DATATHISTLE_SECRET_ID"
+        value = local.secret_ids["DATATHISTLE_TOKEN"]
+      }
+
       dynamic "env" {
         for_each = local.secret_ids
         content {
@@ -162,6 +169,16 @@ resource "google_secret_manager_secret_iam_member" "run_reads" {
   project   = var.project
   secret_id = google_secret_manager_secret.this[each.key].secret_id
   role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:${google_service_account.run.email}"
+}
+
+# Go: Data Thistle's refresh token is replaced each time the access token is
+# renewed, so server.js stores the new pair as a new version of this one
+# secret and destroys the version it replaces (serverlib/datathistleAuth.js).
+resource "google_secret_manager_secret_iam_member" "run_renews_datathistle" {
+  project   = var.project
+  secret_id = google_secret_manager_secret.this["DATATHISTLE_TOKEN"].secret_id
+  role      = "roles/secretmanager.secretVersionManager"
   member    = "serviceAccount:${google_service_account.run.email}"
 }
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { progressWords, inProgressFirst } from '../src/model/progress';
+import { progressWords } from '../src/model/progress';
 import { activityCaption } from '../src/model/activity';
 import { ListEntry } from '../src/model/listEntry';
 import { buildEntryWrite } from '../src/model/listEntryWrite';
@@ -17,10 +17,6 @@ describe('in progress', function () {
         expect(progressWords(4).start).to.equal('Start playing');
     });
 
-    it('puts what I have started first, keeping the order otherwise', function () {
-        const order = inProgressFirst([{ id: 'a' }, { id: 'b', inProgress: true }, { id: 'c' }, { id: 'd', inProgress: true }]);
-        expect(order.map(e => e.id)).to.deep.equal(['b', 'd', 'a', 'c']);
-    });
 
     it('tells friends who has started it, after love and done', function () {
         expect(activityCaption([{ name: 'Bob', loved: false, inProgress: true }], 1)).to.equal('Bob is watching it');

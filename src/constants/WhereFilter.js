@@ -1,5 +1,5 @@
 import { Constant } from "./Constant";
-import { FILM, ALBUM, BOOK, TV, PODCAST, BOARDGAME, VIDEOGAME, RESTAURANT } from "./Type";
+import { FILM, ALBUM, BOOK, TV, PODCAST, BOARDGAME, VIDEOGAME, RESTAURANT, SHOW } from "./Type";
 
 export class WhereFilter extends Constant {
     /**
@@ -22,8 +22,9 @@ export const PODCAST_FILTER = new WhereFilter(5, "type", PODCAST.id);
 export const BOARDGAME_FILTER = new WhereFilter(6, "type", BOARDGAME.id);
 export const VIDEOGAME_FILTER = new WhereFilter(7, "type", VIDEOGAME.id);
 export const RESTAURANT_FILTER = new WhereFilter(8, "type", RESTAURANT.id);
+export const SHOW_FILTER = new WhereFilter(9, "type", SHOW.id);
 
-export const whereFilters = Object.freeze([FILM_FILTER, TV_FILTER, BOOK_FILTER, ALBUM_FILTER, PODCAST_FILTER, BOARDGAME_FILTER, VIDEOGAME_FILTER, RESTAURANT_FILTER])
+export const whereFilters = Object.freeze([FILM_FILTER, TV_FILTER, BOOK_FILTER, ALBUM_FILTER, PODCAST_FILTER, BOARDGAME_FILTER, VIDEOGAME_FILTER, RESTAURANT_FILTER, SHOW_FILTER])
 
 export const whereFilterFromId =
     /**

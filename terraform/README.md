@@ -36,6 +36,7 @@ No Google credentials are stored in GitHub: the workflow signs in with OIDC.
 | `TMDB_API_KEY` | `swrl-list-tmdb-api-key` | The Movie Database "API Key (v3 auth)", from https://www.themoviedb.org/settings/api. Film and TV search and details. |
 | `OMDB_API_KEY` | `swrl-list-omdb-api-key` | OMDb key, from https://www.omdbapi.com/apikey.aspx. Adds IMDb / Rotten Tomatoes / Metacritic ratings and the plot to films; films still work without it. |
 | `BGG_API_TOKEN` | `swrl-list-bgg-api-token` | BoardGameGeek application token, from https://boardgamegeek.com/applications. Board game and video game search and details. |
+| `DATATHISTLE_TOKEN` and `DATATHISTLE_REFRESH_TOKEN` | `swrl-list-datathistle-token` (both, as JSON) | Data Thistle access and refresh tokens (POST https://auth.datathistle.com/v1/authenticate with the account's email and password answers with both). Go: theatre and show search and pages. The server renews the pair itself and stores each new pair in the secret, so the deploy only writes these when they change. |
 | `PUSHOVER_TOKEN` | `PUSHOVER_TOKEN` | Pushover application token, for the owner's "a user logged in" alert (Cloud Function). |
 | `PUSHOVER_USER` | `PUSHOVER_USER` | Pushover user key for the same alert. |
 
