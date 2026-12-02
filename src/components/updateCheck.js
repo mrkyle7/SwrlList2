@@ -1,11 +1,13 @@
-import { shortVersion, updateAction } from '../model/update';
+import { POLL_EVERY_MS, shortVersion, shouldPoll, updateAction } from '../model/update';
 import { showToasterMessage } from './toaster';
 
 /**
  * Keeps an open or installed app current without ever pulling the screen out
  * from under anyone. It asks the server which build is live
- * (dist/version.json, never cached) shortly after starting, whenever the app
- * comes back into view, and every 15 minutes while open.
+ * (dist/version.json, about 40 bytes, never cached) shortly after starting,
+ * whenever the app comes back into view, and once a minute while someone is
+ * using it (a tap, key, scroll or swipe in the last few minutes: `shouldPoll`),
+ * so a new build starts downloading within a minute of going live.
  *
  * - An ordinary new build (model/update.js `updateAction` 'quiet'): the
  *   service worker downloads it in the background and the app opens it the
@@ -26,7 +28,6 @@ import { showToasterMessage } from './toaster';
  *   way), it clears this app's caches and service worker first.
  */
 
-const CHECK_EVERY_MS = 15 * 60 * 1000;
 const FIRST_CHECK_MS = 10 * 1000;
 const ASK_AGAIN_MS = 10 * 60 * 1000;
 const TRIED_KEY = 'swrlReloadedFor';
@@ -35,6 +36,8 @@ const RESUME_AFTER_MS = 15 * 60 * 1000;
 
 /** When the app was last hidden (0 while showing). */
 let hiddenAt = 0;
+/** When someone last tapped, typed, scrolled or swiped. */
+let lastActive = Date.now();
 
 /** @type {string | undefined} a newer build is downloading or ready, for next start */
 let prepared;
@@ -237,7 +240,13 @@ export async function refreshApp(say = () => {}) {
 
 export function startUpdateCheck() {
     setTimeout(() => check(), FIRST_CHECK_MS);
-    setInterval(() => { if (document.visibilityState === 'visible') check(); }, CHECK_EVERY_MS);
+    // a light poll: once a minute, only while on screen and in use
+    const used = () => { lastActive = Date.now(); };
+    ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(type => window.addEventListener(type, used, { passive: true, capture: true }));
+    document.addEventListener('scroll', used, { passive: true, capture: true });
+    setInterval(() => {
+        if (shouldPoll({ now: Date.now(), lastActive, visible: document.visibilityState === 'visible', online: navigator.onLine })) check();
+    }, POLL_EVERY_MS);
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState !== 'visible') {
             hiddenAt = Date.now();

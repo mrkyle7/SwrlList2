@@ -136,7 +136,10 @@ Project `swrl-1118`, region `us-east1`, service `swrl-list`.
   pages and the service workers with `no-cache`; `www/sw.js`
   never answers `/version.json` from its cache.
 - `src/components/updateCheck.js` asks for it 10 s after start, whenever the
-  app comes back into view, and every 15 minutes while open, and never pulls
+  app comes back into view, and **once a minute while someone is using it**
+  (`shouldPoll` in `src/model/update.js`: on screen, online, and a tap, key,
+  scroll or swipe in the last 5 minutes; an idle or hidden app asks nothing;
+  `version.json` is about 40 bytes and never cached), and never pulls
   the screen out from under anyone (`updateAction` in `src/model/update.js`):
   - an ordinary new build: it asks the service worker to fetch it
     (`registration.update()`) and does nothing visible; the app opens the new
@@ -169,7 +172,9 @@ Project `swrl-1118`, region `us-east1`, service `swrl-list`.
   the new worker installs (one `swrl-shell-*` cache left) with no reload, and
   reopening the app opens the new bundle. For coming back after a while, set
   `document.visibilityState` to hidden, move `Date.now` on 20 minutes, set it
-  to visible and dispatch `visibilitychange` each time.
+  to visible and dispatch `visibilitychange` each time. For the minute poll,
+  `page.clock.install()` before loading, then `page.clock.runFor(60000)` per
+  minute, counting `/version.json` requests (with and without a click).
 - Testing it: Playwright's `page.route('**/version.json', ...)` works because
   the service worker leaves that path alone.
 
