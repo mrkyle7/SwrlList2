@@ -11,6 +11,8 @@ export default { setUpRecommendationsListener, cancelRecommendationsListener, re
 let currentInboxListener;
 let currentSentListener;
 let currentUnreadRepliesListener;
+/** whose recommendations the listeners are on; undefined when none are */
+let listeningUid;
 /** ids of the recommendations with a reply I have not read (sent or received) */
 let unreadReplyIDs = new Set();
 const inboxCount = document.getElementById('inboxCount');
@@ -22,8 +24,15 @@ export let inboxReady = false;
 * @param {import('firebase/firestore').Firestore} firestore 
 */
 export function setUpRecommendationsListener(firestore) {
+    // like the other listeners: only for someone signed in, and only once
+    // (Google login calls this from the popup and from the auth state change).
+    // A retry after logging out finds nobody and stops here.
+    if (!swrlUser || swrlUser.isAnonymous) return;
+    if (listeningUid === swrlUser.uid) return;
+    const uid = swrlUser.uid;
+    listeningUid = uid;
     currentInboxListener = onSnapshot(query(collection(firestore, Collection.RECOMMENDATIONS),
-        where("to", "array-contains", swrlUser.uid)),
+        where("to", "array-contains", uid)),
         querySnapshot => {
             errorCountInbox = 0; //reset the error count to avoid long term errors bubbling
             /**  @type {Promise[]} */
@@ -60,6 +69,7 @@ export function setUpRecommendationsListener(firestore) {
                     inboxReady = true;
                 })
         }, error => {
+            if (listeningUid !== uid) return; // an old listener, already cancelled (logged out)
             errorCountInbox++;
             console.error('Snapshot listener failed, error count: ' + errorCountInbox);
             console.error(error);
@@ -72,7 +82,7 @@ export function setUpRecommendationsListener(firestore) {
                 inboxReady = true;
             }
         })
-    currentUnreadRepliesListener = onSnapshot(collection(firestore, unreadRepliesPath(swrlUser.uid).join('/')),
+    currentUnreadRepliesListener = onSnapshot(collection(firestore, unreadRepliesPath(uid).join('/')),
         querySnapshot => {
             unreadReplyIDs = new Set(querySnapshot.docs.map(docSnapshot => docSnapshot.id));
             updateInboxCount();
@@ -81,7 +91,7 @@ export function setUpRecommendationsListener(firestore) {
             console.error('Unread replies listener failed', error);
         });
     currentSentListener = onSnapshot(query(collection(firestore, Collection.RECOMMENDATIONS),
-        where("from", "==", swrlUser.uid)),
+        where("from", "==", uid)),
         async querySnapshot => {
             errorCountSent = 0; //reset the error count to avoid long term errors bubbling
             /**  @type {Promise[]} */
@@ -109,6 +119,7 @@ export function setUpRecommendationsListener(firestore) {
             });
             updateInboxCount();
         }, error => {
+            if (listeningUid !== uid) return; // an old listener, already cancelled (logged out)
             errorCountSent++;
             console.error('Snapshot listener failed, error count: ' + errorCountSent);
             console.error(error);
@@ -132,6 +143,7 @@ export function isRecommendedToMe(swrlID) {
 
 export function cancelRecommendationsListener() {
     console.log('Cancelling Listener');
+    listeningUid = undefined;
     if (currentInboxListener) {
         currentInboxListener(); // 'calling' the onSnaphshot unsubscribes from it. 
     }
