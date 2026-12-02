@@ -340,7 +340,7 @@ function getSwrlerSmall(swrler, showDeleteButton) {
     // @ts-ignore
     var swrlerSmall = swrlerSmallTemplate.content.cloneNode(true);
     var $swrlerSmall = swrlerSmall.querySelector.bind(swrlerSmall);
-    $swrlerSmall('.swrlerSmallImage').src = swrler.photoURL;
+    $swrlerSmall('.swrlerSmallImage').src = swrler.photoURL || 'img/emoji_people-24px.svg';
     $swrlerSmall('.swrlerSmallImage').addEventListener('error',
         /**
          * @param {Event} e

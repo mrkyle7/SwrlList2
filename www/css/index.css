@@ -2558,6 +2558,137 @@ button.pageActionPrimary:hover {
     }
 }
 
+/* The login sheet: Google, or an email and password. */
+.loginSheet {
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+}
+
+.loginDivider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 20px 0 4px;
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+.loginDivider::before,
+.loginDivider::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid #e3e6ea;
+}
+
+.loginField {
+    display: block;
+    margin-top: 12px;
+    color: #222222;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.loginField input {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: 48px;
+    margin-top: 4px;
+    padding: 0 12px;
+    border: 1px solid #b9bfc6;
+    border-radius: 10px;
+    background: #fff;
+    color: #222222;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 400;
+}
+
+.loginField input:focus-visible {
+    outline: 2px solid #4A90E2;
+    outline-offset: 1px;
+    border-color: #4A90E2;
+}
+
+.loginFieldHint {
+    display: block;
+    margin-top: 4px;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 400;
+}
+
+.loginEmailMessage {
+    min-height: 0;
+    margin: 8px 0 0;
+    color: #b3123f;
+    font-size: 15px;
+    line-height: 1.4;
+}
+
+.loginEmailMessage:empty {
+    display: none;
+}
+
+.loginEmailMessage.loginEmailSent {
+    color: #1f6f66;
+}
+
+.loginEmailButton {
+    display: block;
+    width: 100%;
+    height: 48px;
+    margin-top: 12px;
+    border: 2px solid var(--swrl-pink-strong);
+    border-radius: 24px;
+    background: #fff;
+    color: var(--swrl-pink-strong);
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.loginEmailButton:hover {
+    background: #fdecf1;
+}
+
+.loginEmailButton:disabled,
+#loginSheetGo:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.loginLinks {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 8px;
+    margin-top: 4px;
+}
+
+.loginLink {
+    min-height: 44px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: var(--swrl-pink-strong);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.loginLink:hover {
+    text-decoration: underline;
+}
+
+#deleteAccountPasswordField {
+    max-width: 360px;
+    margin-bottom: 12px;
+}
+
+
 /* The top of a category's list: rows of posters from friends. */
 .categoryStrips {
     padding: 4px 0 4px;
