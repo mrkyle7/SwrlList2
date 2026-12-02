@@ -1,6 +1,7 @@
 import { DetailGetter } from "./detailGetter";
 import { Details } from "../model/details";
 import { Link } from "../model/link";
+import { applePodcastMusic } from "../model/music";
 
 export class ItunesPodcastGetter extends DetailGetter {
 
@@ -19,7 +20,13 @@ export class ItunesPodcastGetter extends DetailGetter {
         return new Promise(async (resolve, reject) => {
             try {
                 const url = `/api/v1/itunes/lookup?id=${id}&entity=podcast`;
-                const response = await fetch(url, { signal });
+                // its latest episodes too, side by side; the page does without them if they fail
+                const [response, episodes] = await Promise.all([
+                    fetch(url, { signal }),
+                    fetch(`/api/v1/itunes/lookup?id=${id}&entity=podcastEpisode&limit=10`, { signal })
+                        .then(answer => answer.ok ? answer.json() : { results: [] })
+                        .catch(() => ({ results: [] }))
+                ]);
                 const results = await response.json();
                 const result = results.results[0];
                 const details = new Details(result.collectionId,
@@ -49,6 +56,7 @@ export class ItunesPodcastGetter extends DetailGetter {
                     undefined,
                     undefined,
                     undefined)
+                details.music = applePodcastMusic(result, episodes.results || []);
                 resolve({
                     id: searchId,
                     details: details

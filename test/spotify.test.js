@@ -54,8 +54,33 @@ describe('Spotify requests for Listen', () => {
     it('trims an album to what the app shows', () => {
         expect(slimAlbum(album)).toEqual({
             id: ALBUM_ID, name: 'Antimai', artists: ['The Dear Hunter'], image: 'https://i.scdn.co/image/640', year: '2022',
-            kind: 'album', tracks: 8, url: `https://open.spotify.com/album/${ALBUM_ID}`
+            released: '2022-07-01', kind: 'album', tracks: 8, url: `https://open.spotify.com/album/${ALBUM_ID}`
         });
+    });
+
+    it('an album\'s own answer: its tracks, discs, label (from the ℗ line) and full release date', () => {
+        const full = { ...album, release_date: '2022-07', copyrights: [{ text: '© 2022 Cave & Canary Goods', type: 'C' }, { text: '℗ 2022 Cave & Canary Goods', type: 'P' }],
+            tracks: { items: [
+                { name: 'Ring 8 - Poverty', track_number: 1, disc_number: 1, duration_ms: 275400, explicit: true },
+                { name: 'Ring 7 - Industry', track_number: 2, disc_number: 1, duration_ms: 300000, explicit: false },
+                null, { name: '' }
+            ] } };
+        const slim = slimAlbum(full);
+        expect(slim.released).toBe('2022-07');
+        expect(slim.label).toBe('℗ 2022 Cave & Canary Goods');
+        expect(slim.discs).toBe(1);
+        expect(slim.trackList).toEqual([
+            { n: 1, disc: 1, name: 'Ring 8 - Poverty', ms: 275400, explicit: true },
+            { n: 2, disc: 1, name: 'Ring 7 - Industry', ms: 300000 }
+        ]);
+        expect(sp.releasedOf('nonsense')).toBeUndefined();
+    });
+
+    it('a show\'s own answer: its latest episodes and whether it is explicit', () => {
+        const full = { ...show, explicit: true, episodes: { items: [{ name: 'Newest', release_date: '2026-12-01', duration_ms: 4000000 }, null, { name: 'Older', release_date: '2026-11-24' }] } };
+        const slim = slimShow(full);
+        expect(slim.explicit).toBe(true);
+        expect(slim.episodeList).toEqual([{ name: 'Newest', date: '2026-12-01', ms: 4000000 }, { name: 'Older', date: '2026-11-24' }]);
     });
 
     it('adds the artist\'s genres when it has them (an album has none of its own)', () => {

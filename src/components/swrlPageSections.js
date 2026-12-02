@@ -1,4 +1,5 @@
 import { runDates, runEnded, venueMapUrl } from '../model/show';
+import { releaseText, totalTime, trackTime, tracksByDisc } from '../model/music';
 import { Details } from '../model/details';
 import {
     castAndCrew, peopleToShow, detailFacts, groupLinks, initials, hueFor, PEOPLE_SHOWN
@@ -335,5 +336,70 @@ export function buildShowVenues(details) {
         if (actions.childElementCount > 0) card.appendChild(actions);
         body.appendChild(card);
     });
+    return block;
+}
+
+/** An album longer than this shows its first TRACKS_SHOWN tracks and a button for the rest. */
+const TRACKS_FOLDED = 12;
+const TRACKS_SHOWN = 10;
+
+/**
+ * An album's tracks (numbered, with discs when there are several, an "E" for
+ * explicit ones, and their lengths), or a podcast's latest episodes (date and
+ * length). Shown live: the lists are not saved with the swrl.
+ *
+ * @param {import('../model/details').Details} details
+ * @return {HTMLElement | undefined} undefined when there are none
+ */
+export function buildTrackList(details) {
+    const music = details.music;
+    if (!music) return undefined;
+    if (music.episodes && music.episodes.length > 0) {
+        const { block, body } = pageBlock('Latest episodes');
+        const list = element('ul', 'episodeList');
+        music.episodes.forEach(episode => {
+            const item = element('li', 'episode');
+            item.appendChild(element('span', 'episodeName', episode.name));
+            const when = [releaseText(episode.date), totalTime(episode.ms)].filter(Boolean).join(' · ');
+            if (when) item.appendChild(element('span', 'episodeWhen', when));
+            list.appendChild(item);
+        });
+        body.appendChild(list);
+        return block;
+    }
+    const tracks = music.tracks || [];
+    if (tracks.length === 0) return undefined;
+    const { block, body } = pageBlock('Tracks');
+    const folded = tracks.length > TRACKS_FOLDED;
+    let shown = 0;
+    tracksByDisc(tracks).forEach(group => {
+        if (group.disc !== undefined) body.appendChild(element('p', 'trackDisc', `Disc ${group.disc}`));
+        const list = element('ol', 'trackList');
+        group.tracks.forEach(track => {
+            const item = element('li', 'track');
+            if (folded && shown >= TRACKS_SHOWN) item.classList.add('trackMore', 'hidden');
+            shown++;
+            item.appendChild(element('span', 'trackNo', track.n !== undefined ? String(track.n) : ''));
+            const name = element('span', 'trackName', track.name);
+            if (track.explicit) {
+                const mark = element('abbr', 'trackExplicit', 'E');
+                mark.title = 'Explicit';
+                name.appendChild(mark);
+            }
+            item.appendChild(name);
+            item.appendChild(element('span', 'trackTime', trackTime(track.ms)));
+            list.appendChild(item);
+        });
+        body.appendChild(list);
+    });
+    if (folded) {
+        const more = /** @type {HTMLButtonElement} */ (element('button', 'trackShowAll', `Show all ${tracks.length} tracks`));
+        more.type = 'button';
+        more.addEventListener('click', () => {
+            body.querySelectorAll('.trackMore').forEach(item => item.classList.remove('hidden'));
+            more.remove();
+        });
+        body.appendChild(more);
+    }
     return block;
 }

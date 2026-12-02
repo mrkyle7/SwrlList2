@@ -1,6 +1,7 @@
 import { DetailGetter } from "./detailGetter";
 import { Details } from "../model/details";
 import { Link } from "../model/link";
+import { appleAlbumMusic } from "../model/music";
 
 export class ItunesAlbumGetter extends DetailGetter {
 
@@ -18,7 +19,8 @@ export class ItunesAlbumGetter extends DetailGetter {
         // to be overidden
         return new Promise(async (resolve, reject) => {
             try {
-                const url = `/api/v1/itunes/lookup?id=${id}&entity=song`;
+                // the album and all its tracks (Apple lists 50 unless asked for more)
+                const url = `/api/v1/itunes/lookup?id=${id}&entity=song&limit=200`;
                 const response = await fetch(url, { signal });
                 const results = await response.json();
                 const result = results.results[0];
@@ -49,6 +51,7 @@ export class ItunesAlbumGetter extends DetailGetter {
                     undefined,
                     undefined,
                     undefined)
+                details.music = appleAlbumMusic(result, results.results.slice(1));
                 resolve({
                     id: searchId,
                     details: details
