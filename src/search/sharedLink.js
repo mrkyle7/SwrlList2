@@ -3,6 +3,10 @@ import { booksFromSearch, SEARCH_FIELDS } from './readSearch';
 import { Swrl } from '../model/swrl';
 import { ALBUM, BOARDGAME, BOOK, PODCAST, VIDEOGAME } from '../constants/Type';
 import { LISTEN, PLAY, READ, WATCH } from '../constants/Category';
+import { getMusicSource } from '../model/musicChoice';
+import { SPOTIFY, SPOTIFY_ALBUM_PREFIX, SPOTIFY_SHOW_PREFIX, spotifyItemOf } from '../model/musicSource';
+import { SpotifyAlbumGetter } from '../detailGetters/spotifyAlbumGetter';
+import { SpotifyShowGetter } from '../detailGetters/spotifyShowGetter';
 
 /**
  * What a shared link leads to: the swrl itself, or a search of one category.
@@ -34,6 +38,18 @@ export async function resolveSharedLink(link, signal) {
         case 'search':
             return { search: { category: SEARCH_CATEGORIES[link.category], query: link.query } };
         case 'spotify': {
+            // choosing Spotify and sharing one of its albums or podcasts: that very one,
+            // not a guess from its title (if Spotify cannot answer, the title search below)
+            const item = spotifyItemOf(link.url);
+            if (item && getMusicSource() === SPOTIFY) {
+                try {
+                    const album = item.kind === 'album';
+                    const { details } = await (album ? new SpotifyAlbumGetter() : new SpotifyShowGetter()).get(item.id, signal, 0);
+                    return { swrl: new Swrl(album ? ALBUM : PODCAST, LISTEN, (album ? SPOTIFY_ALBUM_PREFIX : SPOTIFY_SHOW_PREFIX) + item.id, details) };
+                } catch (error) {
+                    if (signal && signal.aborted) throw error;
+                }
+            }
             const embed = await getJson(`/api/v1/oembed/spotify?url=${encodeURIComponent(link.url)}`, signal);
             const title = embed && typeof embed.title === 'string' ? embed.title.trim() : '';
             return title ? { search: { category: LISTEN, query: title } } : undefined;

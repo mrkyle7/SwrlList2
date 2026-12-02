@@ -1,4 +1,5 @@
 import { swrlKind } from '../constants/Type';
+import { pageAttributionFor } from '../constants/Attribution';
 import { myGenres } from '../model/myGenres';
 import { canEditGenres, genreWords, openGenreEditor } from '../components/genreEditor';
 import { showPrivateComments, hidePrivateComments } from '../components/privateComments';
@@ -130,7 +131,7 @@ async function showSwrlFullPage(stateController) {
     const swrl = stateController.currentState.swrl;
     const firestore = stateController.firestore;
     swrlFirestore = firestore;
-    showAttribution('swrlAttribution', swrl.type.attribution);
+    showAttribution('swrlAttribution', pageAttributionFor(swrl));
     showLabels(swrl, firestore);
     showPrivateComments(swrl, firestore, count => {
         const changed = (count > 0) !== (notesCount > 0);

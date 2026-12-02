@@ -165,6 +165,10 @@ describe('linkDisplay', () => {
         expect(linkDisplay(new Link('https://openlibrary.org/books/OL1M', 'Open Library', undefined)).icon).toBe('book');
         expect(linkDisplay(new Link('https://www.themoviedb.org/movie/1', 'TMDB', undefined)).logo).toBe('img/links/tmdb.png');
     });
+    it('words the Spotify link the way Spotify asks, in the Listen group', () => {
+        expect(linkDisplay(new Link('https://open.spotify.com/album/4aawyAB9vmqN3uQ7FjRGTy', 'Listen on Spotify', undefined)))
+            .toEqual({ url: 'https://open.spotify.com/album/4aawyAB9vmqN3uQ7FjRGTy', name: 'Listen on Spotify', icon: 'music', group: 'listen', logo: 'img/links/spotify.svg' });
+    });
     it('calls a home page the official site', () => {
         expect(linkDisplay(new Link('https://film.example/', 'TV Home Page', undefined))).toMatchObject({ name: 'Official site', icon: 'site', group: 'official' });
     });

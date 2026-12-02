@@ -1,4 +1,5 @@
 import { myGenres } from '../model/myGenres';
+import { markWholeArtwork } from './artwork';
 import { doc } from 'firebase/firestore';
 import { getDocFast } from '../firebase/cacheFirst';
 export default { renderSwrl };
@@ -42,6 +43,7 @@ export function renderSwrl(stateController, view, swrl, firestore, swrlsContaine
     var swrlFragment = swrlTemplate.content.cloneNode(true);
     var swrlDiv = swrlFragment.querySelector('div');
     var $swrl = swrlFragment.querySelector.bind(swrlFragment);
+    markWholeArtwork(swrlDiv, swrl);
     $swrl('.swrlImage').src = swrl.details.imageUrl;
     $swrl('.swrlImage').addEventListener('error',
         /**

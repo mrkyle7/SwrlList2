@@ -1,4 +1,5 @@
 import { doc, setDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
+import { markWholeArtwork } from './artwork';
 import { getDocFast } from '../firebase/cacheFirst';
 import { INBOX, SENT } from '../constants/View';
 import { swrlUser } from '../firebase/login';
@@ -54,6 +55,7 @@ export const renderRecommendation = async (stateController, view, recommendation
     const $ = (/** @type {string} */ selector) => /** @type {HTMLElement} */ (card.querySelector(selector));
 
     const image = /** @type {HTMLImageElement} */ ($('.swrlImage'));
+    markWholeArtwork(card, swrl);
     image.src = swrl.details.imageUrl;
     image.addEventListener('error', () => { image.src = 'img/NoPoster.jpg'; }, { once: true });
     $('.swrlTitle').textContent = swrl.details.title;

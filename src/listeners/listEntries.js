@@ -8,6 +8,8 @@ import { DEFAULT_PAGE_LAYOUT, PageLayout, pageLayoutFromId } from '../model/swrl
 import { DEFAULT_LIST_VIEW, ListView, listViewFromId } from '../model/listView';
 import { DEFAULT_HOME_LAYOUT, HomeLayout, homeLayoutFromId } from '../model/homeLayout';
 import { DEFAULT_QUICK_ADD, QuickAddMode, quickAddFromId } from '../model/quickAdd';
+import { musicSourceFromId } from '../model/musicSource';
+import { chooseMusicSource, getMusicSource } from '../model/musicChoice';
 import { BOOT_VERSION, entryFromBoot, entryToBoot } from '../model/bootData';
 import { saveBootCacheSoon } from '../firebase/bootCache';
 
@@ -112,6 +114,7 @@ export function primeListEntries(boot) {
     listView = listViewFromId(settings.listView);
     setCurrentHomeLayout(homeLayoutFromId(settings.homeLayout));
     quickAdd = quickAddFromId(settings.quickAddButton);
+    if (settings.musicSource !== undefined) chooseMusicSource(musicSourceFromId(settings.musicSource));
     primedUid = boot.user.uid;
     ready = true;
     readyPromise = Promise.resolve();
@@ -148,7 +151,8 @@ function saveForNextStart() {
             swrlPageLayout: pageLayout.id,
             listView: listView.id,
             homeLayout: homeLayout.id,
-            quickAddButton: quickAdd.id
+            quickAddButton: quickAdd.id,
+            musicSource: getMusicSource().id
         },
         entries: Object.keys(listEntriesCache).map(key => entryToBoot(listEntriesCache[key]))
     }));
@@ -232,6 +236,8 @@ async function loadProfileSettings(firestore, uid) {
         listView = listViewFromId(data.listView);
         setCurrentHomeLayout(homeLayoutFromId(data.homeLayout));
         quickAdd = quickAddFromId(data.quickAddButton);
+        // absent until chosen: keep what this device last used, so the first search after signing in is not surprising
+        if (data.musicSource !== undefined) chooseMusicSource(musicSourceFromId(data.musicSource));
     };
     try {
         apply(await getDocFast(doc(firestore, Collection.SWRLERS, uid), apply));
@@ -436,5 +442,13 @@ export function getQuickAdd() {
  */
 export function setCurrentQuickAdd(mode) {
     quickAdd = mode;
+    saveForNextStart();
+}
+
+/**
+ * Where Listen searches changed (here, or read from my profile): remember it
+ * for the next start.
+ */
+export function musicSourceChanged() {
     saveForNextStart();
 }

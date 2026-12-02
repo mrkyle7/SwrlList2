@@ -35,7 +35,7 @@ src/
   actions/        user-initiated mutations — write to Firestore
   components/     small reusable DOM pieces (buttons, swrl card, toaster)
   constants/      enums: Category, Type, Filter, Sort, View, Collection, ...
-  detailGetters/  3rd-party detail fetchers (TMDB, OpenLibrary, iTunes, BGG, Google Places, Data Thistle)
+  detailGetters/  3rd-party detail fetchers (TMDB, OpenLibrary, iTunes, Spotify, BGG, Google Places, Data Thistle)
   firebase/       init, login, messaging, swrler (user profile) helpers
   listeners/      Firestore onSnapshot subscriptions (my list entries, friends, inbox, ...)
   model/          data classes (Swrl, State, Recommendation, Rating, ...)
@@ -57,7 +57,7 @@ firestore.rules   security rules (applied by hand in the console, not by CI)
 firestore.indexes.json  the few indexes the new queries need (added by hand in the console)
 firebase.emulators.json emulator config (auth, firestore with the rules, functions)
 server.js         Express server used on Cloud Run (static app + third-party API proxies)
-serverlib/        server.js's tested helpers: Google Places and Data Thistle requests and their daily caps (CommonJS)
+serverlib/        server.js's tested helpers: Google Places, Data Thistle and Spotify requests, daily caps, token handling (CommonJS)
 webpack.config.js builds www/ + src/ into dist/
 Dockerfile        Cloud Run image: webpack build → Express
 terraform/        all GCP infrastructure, applied by GitHub Actions (see terraform/README.md)
@@ -151,8 +151,12 @@ counts are written by Cloud Functions. Details in the `swrl-firebase` skill.
   `serverlib/places.js`; and `/api/v1/go/*`: Data Thistle theatre listings,
   1,000 requests a month on the free plan, so keep `DAILY_CAPS` in
   `serverlib/datathistle.js`, and never save venue addresses, which its terms
-  allow only live), which holds
-  `TMDB_API_KEY`, `OMDB_API_KEY`, `BGG_API_TOKEN` and `DATATHISTLE_TOKEN`
+  allow only live; and `/api/v1/spotify/*`: Listen's other source, a
+  Development Mode Spotify app with a shared quota, so after a 429 the server
+  holds off and the app falls back to Apple Music; show its logo and a link
+  back wherever its data shows, and never crop its artwork), which holds
+  `TMDB_API_KEY`, `OMDB_API_KEY`, `BGG_API_TOKEN`, `DATATHISTLE_TOKEN`,
+  `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET`
   (from Secret Manager; Data Thistle's token pair is renewed by the server and
   written back to its secret, `serverlib/datathistleAuth.js`).
   BoardGameGeek is paused (`BGG_PAUSED` in `server.js`, instant 503) until

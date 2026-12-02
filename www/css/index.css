@@ -6722,3 +6722,108 @@ body.imageViewerOpen {
     justify-content: center;
     margin: 0 auto;
 }
+
+/* --- Listen: Spotify as a source (components/musicSource.js) -------------------
+   "Search with  Apple Music | Spotify" under the search box; the results move
+   down to make room (and a little more when the note under it shows). */
+.musicSource {
+    position: absolute;
+    top: 156px;
+    left: 0;
+    right: 0;
+    z-index: 2;
+    box-sizing: border-box;
+    width: calc(100% - 8px);
+    margin: 0 auto;
+    padding: 4px 4px 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    background: #fff;
+}
+
+.musicSource.hidden {
+    display: none;
+}
+
+body.musicSearch :is(#searchResults, #savedSearchesCard) {
+    top: 212px;
+}
+
+body.musicSearch.musicNoted :is(#searchResults, #savedSearchesCard) {
+    top: 254px;
+}
+
+.musicSourceLabel {
+    margin-right: 2px;
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+.musicSourceChip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid #c9cdd3;
+    border-radius: 22px;
+    background: #fff;
+    color: #222222;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* the one in use: a tick and Listen's purple, in a tint dark text and purple text both read on */
+.musicSourceChip[aria-pressed="true"] {
+    border-color: #8a2bc4;
+    background: #f4e8fd;
+    color: #4c1470;
+}
+
+.musicSourceChip[aria-pressed="true"]::before {
+    content: '\2713';
+    margin-right: 6px;
+}
+
+.musicSourceChip:hover {
+    border-color: #8b929b;
+}
+
+.musicSourceChip:focus-visible {
+    outline: 3px solid #1769d6;
+    outline-offset: 2px;
+}
+
+.musicSourceNote {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+.musicSourceNote:empty {
+    display: none;
+}
+
+@media only screen and (min-width: 1025px) {
+    .musicSource {
+        width: auto;
+        max-width: 1040px;
+    }
+}
+
+/* Spotify's artwork is shown whole, never cropped (their terms): square on the poster's grey */
+.swrl[data-artwork="whole"] .swrlImage,
+.stripPoster[data-artwork="whole"] {
+    object-fit: contain;
+}
+
+/* Spotify's full logo is 823x225: 28px high is about 102px wide (their minimum is 70px) */
+.attributionLogo[src$="spotify-logo.svg"] {
+    height: 28px;
+}

@@ -222,6 +222,8 @@ export function metaLine(details) {
 const KNOWN_SITES = [
     { host: 'music.apple.com', name: 'Apple Music', icon: 'music', group: 'listen', logo: 'img/links/apple-music.png' },
     { host: 'podcasts.apple.com', name: 'Apple Podcasts', icon: 'podcast', group: 'listen', logo: 'img/links/apple-podcasts.png' },
+    // Spotify asks for a link back worded "Listen on Spotify" (or Play/Open) and its own icon, unaltered
+    { host: 'open.spotify.com', name: 'Listen on Spotify', icon: 'music', group: 'listen', logo: 'img/links/spotify.svg' },
     { host: 'boardgamegeek.com', name: 'BoardGameGeek', icon: 'boardgame', group: 'play', logo: 'img/links/geek.png' },
     { host: 'videogamegeek.com', name: 'VideoGameGeek', icon: 'videogame', group: 'play', logo: 'img/links/geek.png' },
     { host: 'themoviedb.org', name: 'The Movie Database', icon: 'film', group: 'more', logo: 'img/links/tmdb.png' },
