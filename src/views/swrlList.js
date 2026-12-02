@@ -1,6 +1,5 @@
 import { appendAttribution } from '../components/attribution';
 import { collection, getDocs, query, where, orderBy } from 'firebase/firestore';
-import { inProgressFirst } from '../model/progress';
 export default { showList, destroyList };
 
 import { YOUR_LIST, DISCOVER } from '../constants/View';
@@ -260,9 +259,9 @@ async function loadSwrls(category, view, sort, typeFilter, firestore, listState)
             return { total: 0, swrls: [] };
         }
         await whenListEntriesReady();
-        // the part of my list on show; what I have started comes first, in the chosen order
-        const entries = inProgressFirst(sortListEntries(getAllListEntries().filter(entry =>
-            inListState(entry, listState) && entry.category.id === category.id && (!typeFilter || entry.type.id === typeFilter.value)), sort));
+        // the part of my list on show, in the chosen order
+        const entries = sortListEntries(getAllListEntries().filter(entry =>
+            inListState(entry, listState) && entry.category.id === category.id && (!typeFilter || entry.type.id === typeFilter.value)), sort);
         return { total: entries.length, swrls: entries.map(entry => entry.toSwrl()) };
     }
 
