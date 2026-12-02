@@ -6739,7 +6739,7 @@ body.imageViewerOpen {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 6px 8px;
     background: #fff;
 }
 
@@ -6748,60 +6748,73 @@ body.imageViewerOpen {
 }
 
 body.musicSearch :is(#searchResults, #savedSearchesCard) {
-    top: 212px;
+    top: 204px;
 }
 
 body.musicSearch.musicNoted :is(#searchResults, #savedSearchesCard) {
-    top: 254px;
+    top: 248px;
 }
 
-.musicSourceLabel {
-    margin-right: 2px;
-    color: var(--text-muted);
-    font-size: 14px;
+/* the list's segmented switch, smaller: a grey track, the source in use raised in white */
+.musicSourceSwitch {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 20px;
+    background: #eceef2;
 }
 
 .musicSourceChip {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0 14px;
-    border: 1px solid #c9cdd3;
-    border-radius: 22px;
-    background: #fff;
-    color: #222222;
+    gap: 7px;
+    min-height: 36px;
+    padding: 0 14px 0 8px;
+    border: 0;
+    border-radius: 18px;
+    background: transparent;
+    color: #444;
     font-family: inherit;
-    font-size: 15px;
-    font-weight: 700;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
 }
 
-/* the one in use: a tick and Listen's purple, in a tint dark text and purple text both read on */
-.musicSourceChip[aria-pressed="true"] {
-    border-color: #8a2bc4;
-    background: #f4e8fd;
-    color: #4c1470;
+/* a 36px pill, a 44px target: the tap area reaches above and below it */
+.musicSourceChip::before {
+    content: '';
+    position: absolute;
+    inset: -4px 0;
 }
 
-.musicSourceChip[aria-pressed="true"]::before {
-    content: '\2713';
-    margin-right: 6px;
+.musicSourceChip img {
+    flex: none;
+    width: 21px;
+    height: 21px;
+    border-radius: 5px;
 }
 
 .musicSourceChip:hover {
-    border-color: #8b929b;
+    background: #e0e3e8;
+}
+
+.musicSourceChip[aria-pressed="true"] {
+    background: #fff;
+    color: #222222;
+    font-weight: 700;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
 }
 
 .musicSourceChip:focus-visible {
     outline: 3px solid #1769d6;
-    outline-offset: 2px;
+    outline-offset: 1px;
 }
 
 .musicSourceNote {
     flex-basis: 100%;
-    margin: 0;
+    margin: 0 4px;
     font-size: 14px;
     color: var(--text-muted);
 }
@@ -6903,4 +6916,198 @@ body.musicSearch.musicNoted :is(#searchResults, #savedSearchesCard) {
 .socialCard .recommendationReplies {
     margin: 0;
     border-top: 1px solid #dfe2e7;
+}
+
+/* --- Settings: grouped cards on a light grey page ----------------------------------------------
+   Each section is an icon heading, a white rounded card of options (title and hint on the left, a
+   radio on the right, rows divided by hairlines) and a short note under it. Scoped to Settings:
+   the Friends screen shares .friendsSection and .friendsHeading. */
+#settingsView #settings {
+    background: #f4f5f7;
+}
+
+#settingsView #settingsContent {
+    box-sizing: border-box;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 4px 16px 48px;
+}
+
+#settingsView .friendsSection {
+    margin: 24px 0 0;
+}
+
+.settingsHeading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 4px 10px;
+    color: #222222;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.settingsHeading svg {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: var(--swrl-pink-strong);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+#settingsView .settingsOptions {
+    margin: 0;
+    overflow: hidden;
+    border: 1px solid #e3e6ea;
+    border-radius: 16px;
+    background: #fff;
+}
+
+#settingsView .settingsOption {
+    align-items: center;
+    gap: 14px;
+    min-height: 60px;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 12px 16px;
+    border-top: 1px solid #eceef1;
+    border-radius: 0;
+    box-shadow: none;
+    transition: background 0.12s;
+}
+
+#settingsView .settingsOption:first-child {
+    border-top: 0;
+}
+
+#settingsView .settingsOption:hover {
+    background: #f8f9fa;
+}
+
+#settingsView .settingsOptionText {
+    flex: 1;
+    min-width: 0;
+    gap: 2px;
+}
+
+#settingsView .settingsOptionTitle {
+    color: #222222;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+#settingsView .settingsOptionHint {
+    line-height: 1.35;
+}
+
+/* the radio, drawn: a ring that fills with pink, on the right of its row */
+#settingsView .settingsOption input {
+    order: 2;
+    display: grid;
+    place-content: center;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    border: 2px solid #b8bec6;
+    border-radius: 50%;
+    background: #fff;
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: pointer;
+    transition: border-color 0.12s;
+}
+
+#settingsView .settingsOption input::before {
+    content: '';
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--swrl-pink-strong);
+    transform: scale(0);
+    transition: transform 0.12s;
+}
+
+#settingsView .settingsOption input:checked {
+    border-color: var(--swrl-pink-strong);
+}
+
+#settingsView .settingsOption input:checked::before {
+    transform: scale(1);
+}
+
+#settingsView .settingsOption:has(input:checked) .settingsOptionTitle {
+    color: #b3123f;
+}
+
+#settingsView .settingsOption:has(input:focus-visible) {
+    outline: 3px solid var(--swrl-blue-strong);
+    outline-offset: -3px;
+}
+
+#settingsView .settingsOption input:disabled,
+#settingsView .settingsOption input:disabled + .settingsOptionText {
+    opacity: 0.55;
+}
+
+#settingsView .settingsNote {
+    margin: 8px 16px 0;
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #settingsView .settingsOption, #settingsView .settingsOption input, #settingsView .settingsOption input::before {
+        transition: none;
+    }
+}
+
+/* Delete my account: a card of its own at the end, red only where it matters */
+#settingsView .settingsDanger {
+    margin-top: 40px;
+    padding: 18px 16px 16px;
+    border: 1px solid #f0cccc;
+    border-radius: 16px;
+    background: #fff;
+}
+
+#settingsView .settingsDanger .settingsHeading {
+    margin: 0 0 8px;
+    color: #b71c1c;
+}
+
+#settingsView .settingsDanger .settingsHeading svg {
+    stroke: #b71c1c;
+}
+
+#settingsView .settingsDanger .settingsNote {
+    margin: 0 0 14px;
+}
+
+#settingsView .settingsDangerButton {
+    margin: 0;
+    padding: 0 20px;
+    border-width: 1.5px;
+    border-radius: 22px;
+    font-size: 15px;
+}
+
+#settingsView .settingsConfirm {
+    margin: 14px 0 0;
+    padding: 14px;
+    border: 1.5px solid #c62828;
+    border-radius: 12px;
+    background: #fff6f6;
+}
+
+#settingsView .settingsConfirmButtons {
+    gap: 8px;
+}
+
+#settingsView #settingsSignedOut {
+    margin: 24px 16px;
 }
