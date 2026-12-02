@@ -5,7 +5,8 @@
  * previews: it cannot import this file.)
  *
  * For places to eat, "in progress" is a table booked: on my list means I want
- * to go, booked means a table is booked, done means I have been.
+ * to go, booked means a table is booked, done means I have been. For theatre
+ * and shows (Go) it is tickets booked, and done means I have seen it.
  */
 
 /**
@@ -55,6 +56,12 @@ const WORDS = {
         now: 'Booked', start: 'Mark as booked', caption: 'booked',
         isStarted: 'has booked it', areStarted: 'have booked it',
         reminder: 'You have a table booked', pickQuestion: 'Where should you eat?', genre: 'cuisine'
+    },
+    7: {
+        verb: 'see', past: 'saw', doneIt: 'saw it', doIt: 'see it',
+        now: 'Booked', start: 'Mark as booked', caption: 'booked',
+        isStarted: 'has booked it', areStarted: 'have booked it',
+        reminder: 'You have tickets', pickQuestion: 'What should you see?', genre: 'genre'
     }
 };
 

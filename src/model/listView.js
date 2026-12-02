@@ -1,3 +1,4 @@
+import { runDates } from './show';
 import { Details } from './details';
 import { metaLine } from './swrlPage';
 
@@ -45,6 +46,11 @@ export function listViewFromId(id) {
  * @return {string}
  */
 export function cardMeta(kind, details) {
+    if (details.show) {
+        // a show: its kind, town and run ("Musical · London · Until 10 Dec 2027")
+        const show = details.show;
+        return [show.kind, show.town || show.venue, runDates(show.start, show.end)].filter(Boolean).join(' · ');
+    }
     const rest = metaLine(details);
     return rest ? `${kind} · ${rest}` : kind;
 }

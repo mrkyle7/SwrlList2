@@ -5,6 +5,7 @@ const https = require('https');
 const path = require('path');
 const querystring = require('querystring');
 const places = require('./serverlib/places');
+const datathistle = require('./serverlib/datathistle');
 
 const app = express();
 // Built by `npm run build` (webpack): www/ plus bundle.<hash>.js.
@@ -245,6 +246,77 @@ app.get('/api/v1/eat/place', function (req, res) {
   relayPlaces(res, 'places:details:' + id, 'details', () => places.placeDetails(id, placeCaps), 'eat place');
 });
 
+// --- Theatre and shows (Go): Data Thistle ------------------------------------------
+// serverlib/datathistle.js builds the requests and trims the answers. The free
+// plan allows 1,000 requests a month: answers are cached for 6 hours (the
+// terms allow 24 at most) and each kind of request is capped per day. Search
+// words and locations stay out of the logs; how many requests are left this
+// month is logged after each call.
+const goCaps = new places.DailyCaps(datathistle.DAILY_CAPS);
+
+/**
+ * @param {import('express').Response} res
+ * @param {string} cacheKey
+ * @param {string} kind the daily cap it counts against
+ * @param {string} path
+ * @param {(json: any) => any} shape what to send back from a good answer
+ * @param {string} label for the logs
+ */
+async function relayGo(res, cacheKey, kind, path, shape, label) {
+  const cached = proxyCache.get(cacheKey);
+  if (cached && cached.expires > Date.now()) {
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    return res.type('application/json').send(cached.body);
+  }
+  const token = credential('DATATHISTLE_TOKEN');
+  if (!token) {
+    return res.status(503).json({ error: 'Theatre and shows are not set up yet (DATATHISTLE_TOKEN)' });
+  }
+  if (!goCaps.take(kind)) {
+    console.error(`Data Thistle daily cap reached for ${label}`);
+    return res.status(503).json({ error: 'Theatre and shows are busy today. Try again tomorrow.' });
+  }
+  try {
+    const answer = await datathistle.call(path, token);
+    if (answer.remaining !== undefined) console.log(`Data Thistle: ${answer.remaining} requests left this month (${label})`);
+    if (answer.status === 200 && answer.json) {
+      const body = JSON.stringify(shape(answer.json));
+      if (proxyCache.size >= PROXY_CACHE_MAX_ENTRIES) proxyCache.delete(proxyCache.keys().next().value);
+      proxyCache.set(cacheKey, { expires: Date.now() + PROXY_CACHE_TTL_MS, body });
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      return res.type('application/json').send(body);
+    }
+    console.error(`Data Thistle answered ${answer.status} for ${label}`);
+    // never pass on a 401: it is our token that was refused
+    const status = answer.status === 404 ? 404 : answer.status === 429 ? 503 : 502;
+    return res.status(status).json({ error: 'Data Thistle answered ' + answer.status });
+  } catch (error) {
+    console.error(`Data Thistle failed for ${label}: ${error.message}`);
+    return res.status(502).json({ error: 'Data Thistle request failed' });
+  }
+}
+
+app.get('/api/v1/go/search', function (req, res) {
+  const q = searchTerm(req.query.q);
+  const near = typeof req.query.near === 'string' ? places.parseNear(req.query.near) : undefined;
+  const place = !near && typeof req.query.place === 'string' ? places.cleanPlace(req.query.place) : undefined;
+  const path = q ? datathistle.searchPath({ q, near, place }) : undefined;
+  if (!path) {
+    return res.status(400).json({ error: 'Bad search: say what to look for (two letters or more)' });
+  }
+  relayGo(res, 'go:search:' + path.replace(/&(min|max)_date=[^&]*/g, '').toLowerCase() + ':' + new Date().toISOString().slice(0, 10),
+    'search', path, datathistle.searchAnswer, 'go search');
+});
+
+app.get('/api/v1/go/event', function (req, res) {
+  const id = datathistle.cleanEventId(req.query.id);
+  if (!id) {
+    return res.status(400).json({ error: 'Bad event id' });
+  }
+  relayGo(res, 'go:event:' + id, 'event', '/v1/event/' + id,
+    json => datathistle.slimEvent(json, { withVenues: true }), 'go event');
+});
+
 // --- Spotify oEmbed ---------------------------------------------------------------
 // A Spotify link shared to the app carries no title. Spotify's public oEmbed
 // endpoint (no key) gives one, which the app then searches for. Only Spotify
@@ -445,7 +517,7 @@ app.use('/__', function (req, res) {
 const appRoutes = [
   '/',
   '/swrl/:id', '/swrler/:id', '/recommend/:id',
-  '/savedsearches', '/friends', '/settings', '/recommendations', '/watch', '/listen', '/read', '/play', '/eat',
+  '/savedsearches', '/friends', '/settings', '/recommendations', '/watch', '/listen', '/read', '/play', '/eat', '/go',
   '/search', '/share', '/about'
 ];
 
@@ -538,7 +610,7 @@ function withPreview(html, preview) {
 }
 
 // The same words as src/model/categoryWords.js (this file cannot import it).
-const VERBS = { 1: 'watch', 2: 'read', 3: 'listen to', 4: 'play', 6: 'eat at' };
+const VERBS = { 1: 'watch', 2: 'read', 3: 'listen to', 4: 'play', 6: 'eat at', 7: 'see' };
 
 /**
  * @param {string} path the request path

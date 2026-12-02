@@ -25,7 +25,7 @@ see the `swrl-firebase` skill.
 
 `server.js` serves `dist/`, returns `index.html` for the client-side routes
 (`/swrl/:id`, `/swrler/:id`, `/recommend/:id`, `/watch`, `/read`, `/listen`,
-`/play`, `/eat`, `/recommendations`, `/savedsearches`, `/friends`, `/settings`,
+`/play`, `/eat`, `/go`, `/recommendations`, `/savedsearches`, `/friends`, `/settings`,
 `/search`, `/share`, `/about`; the
 `appRoutes` list in `server.js`, mirrored in `www/sw.js` and `src/index.js`) and proxies the third-party
 APIs that need a key (`/api/v1/tmdb/*`, `/api/v1/omdb`, `/api/v1/geek/*`), plus
@@ -41,9 +41,19 @@ with Google's reason). Terraform enables `places.googleapis.com` and gives
 the runtime account `roles/serviceusage.serviceUsageConsumer`. The Dockerfile
 copies `serverlib/` next to `server.js`. Locally there is no metadata server:
 stub `/api/v1/eat/*` in Playwright.
+`/api/v1/go/search` and `/api/v1/go/event` (Go: theatre and shows) call the
+**Data Thistle Publishing API** (`serverlib/datathistle.js`) with the JWT in
+`DATATHISTLE_TOKEN` (GitHub secret → Secret Manager
+`swrl-list-datathistle-token`, created by terraform's `secrets` list and filled
+by the deploy's `sync`). The free plan is 1,000 requests a month:
+`DAILY_CAPS` (22 searches and 8 event pages a day per instance), answers
+cached 6 hours (the terms allow 24 at most), the remaining quota logged from
+`X-RateLimit-Remaining`. Without the token both answer 503 "not set up yet".
+Locally stub `/api/v1/go/*` in Playwright (fixtures: run `searchAnswer` /
+`slimEvent` over a saved `/events` answer).
 (`/api/v1/geek/*` is paused, answering 503 at once, while `BGG_PAUSED` is
 true in `server.js`: we are waiting for BGG to issue the key.)
-Searches need `TMDB_API_KEY`, `OMDB_API_KEY` and `BGG_API_TOKEN` in the
+Searches need `TMDB_API_KEY`, `OMDB_API_KEY`, `BGG_API_TOKEN` and `DATATHISTLE_TOKEN` in the
 environment.
 
 `www/index.html` has `<base href="/">`: every asset URL in the page and in
