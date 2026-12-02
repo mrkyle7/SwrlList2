@@ -49,3 +49,20 @@ export function updateAction(running, live) {
     if (notice && notice.version && notice.text && compareVersions(running, notice.version) < 0) return 'ask';
     return 'quiet';
 }
+
+/** Asks which build is live this often while someone is using the app. */
+export const POLL_EVERY_MS = 60 * 1000;
+/** "Using" means a tap, a key, a scroll or a swipe within this long. */
+export const ACTIVE_WITHIN_MS = 5 * 60 * 1000;
+
+/**
+ * Whether the once-a-minute check should ask the server now: only while the
+ * app is on screen, online and someone has used it lately (an app left open
+ * on a table, or in the background, asks nothing).
+ *
+ * @param {{now: number, lastActive: number, visible: boolean, online: boolean}} state
+ * @return {boolean}
+ */
+export function shouldPoll(state) {
+    return state.visible && state.online && state.now - state.lastActive <= ACTIVE_WITHIN_MS;
+}

@@ -91,7 +91,8 @@ counts are written by Cloud Functions. Details in the `swrl-firebase` skill.
   shown in the app's menu, so the owner can confirm which build is live. Patch
   for fixes and small tweaks, minor for new features, major for breaking
   changes (data model or rules changes that need owner action). One bump per PR.
-- **New versions reach open apps quietly** (next start, or on coming back to
+- **New versions reach open apps quietly** (it checks once a minute while in
+  use and downloads a new build at once; it switches at next start, or on coming back to
   the app after 15+ minutes away; never mid-use or over typing; Settings →
   App version has a Refresh button). If a
   release changes how the app looks or works enough to confuse someone
