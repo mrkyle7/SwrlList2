@@ -51,6 +51,8 @@ layout applies). Check signed in, signed out (anonymous) and as a friend.
 | --- | --- | --- |
 | A swrler's page: tabs (Later, In progress, Loved, Done) | `views/swrlerList.js`, `#swrlerTabs` | the query must carry the visibility constraint; tabs must fit on one line at 360px |
 | Swrl page: friends card (who has it, grouped) | `views/swrlFullPage.js` (`swrlersCard`, `swrlersCardSections`) | |
+| Swrl page, Friends tab: the conversation on each recommendation ("X swrled you this" with Reply, "You swrled this to X" with Message) | `views/swrlFullPage.js` (`recommendationsToMe`, `recommendationsFromMe`), `components/recommendationReplies.js` (`addReplies`) | the same conversation as the inbox's Reply; it opens by itself when there is one and updates live; the listeners stop when the tab is redrawn or the page closes |
+| Marking a swrl done that a friend recommended: the reply popup | `components/replySheet.js`, `model/replyPrompt.js`, `components/buttons.js` (`addDoneButton`) | every Done button goes through `addDoneButton`: list cards, search, strips, the inbox card and its More row, the swrl page; once per recommendation on this device; one box per sender, three at most, newest first |
 | Discover: "Friends' recent activity" captions (and the strips' 12px inset, `scroll-padding-inline`) | `model/activity.js` (`activityCaption`), `components/categoryStrips.js` | |
 | Discover: taste matches | `model/taste.js` | |
 | Friends screen | `views/friends.js` | |

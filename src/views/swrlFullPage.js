@@ -1,4 +1,5 @@
 import { swrlKind } from '../constants/Type';
+import { addReplies, cancelReplyListeners } from '../components/recommendationReplies';
 import { pageAttributionFor } from '../constants/Attribution';
 import { myGenres } from '../model/myGenres';
 import { canEditGenres, genreWords, openGenreEditor } from '../components/genreEditor';
@@ -417,6 +418,8 @@ async function recommendationsToMe(swrl, firestore, stateController) {
                 const card = element('div', 'socialCard');
                 card.appendChild(swrlerRow(from, `${from.displayName} swrled you this`, stateController));
                 if (recommendation.message) card.appendChild(quote(recommendation.message));
+                // the conversation about it: Reply, with what has been said already
+                addReplies(card, recommendation, firestore);
                 return card;
             } catch (err) {
                 console.error(err);
@@ -449,6 +452,8 @@ async function recommendationsFromMe(swrl, firestore) {
             who.appendChild(element('span', 'whoText', `You swrled this to ${names.join(', ')}`));
             card.appendChild(who);
             if (recommendation.message) card.appendChild(quote(recommendation.message));
+            // and what each of them said back: Message, with the conversations so far
+            addReplies(card, recommendation, firestore);
             return card;
         } catch (err) {
             console.error(err);
@@ -544,6 +549,8 @@ async function swrlersCard(swrl, firestore, stateController) {
  */
 async function renderFriends(swrl, firestore, stateController) {
     const token = socialCardsToken;
+    // the conversations drawn before stop listening; the new ones listen for themselves
+    cancelReplyListeners();
     friendsContainer.replaceChildren();
     const { block, body } = pageBlock('Friends', { tabTitle: true });
     const social = element('div', 'social');
@@ -631,6 +638,7 @@ function renderDetailSections(swrl, stateController) {
 function destroySwrlFullPage() {
     shareBanner.classList.add('hidden');
     socialCardsToken = undefined;
+    cancelReplyListeners();
     hideAttribution('swrlAttribution');
     hideLabels();
     hidePrivateComments();

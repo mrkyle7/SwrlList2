@@ -657,6 +657,14 @@
     <button type="button" id="genreSheetSave" class="sheetApply">Save</button>
     <button type="button" id="genreSheetCancel" class="sheetCancel">Cancel</button>
   </div>
+  <div id="replySheetBackdrop" class="sheetBackdrop hidden"></div>
+  <div id="replySheet" class="bottomSheet replySheet hidden" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="replySheetTitle">
+    <h3 id="replySheetTitle">Tell them what you thought</h3>
+    <p id="replySheetSwrl" class="pickSheetHint"></p>
+    <div id="replySheetList" class="replySheetList"></div>
+    <button type="button" id="replySheetSend" class="sheetApply" disabled>Send</button>
+    <button type="button" id="replySheetSkip" class="sheetCancel">Skip</button>
+  </div>
   <div id="addDetailsBackdrop" class="sheetBackdrop hidden"></div>
   <div id="addDetailsSheet" class="bottomSheet addDetailsSheet hidden" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="addDetailsTitle">
     <h3 id="addDetailsTitle">Added to your list</h3>
