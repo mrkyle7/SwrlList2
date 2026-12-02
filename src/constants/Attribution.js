@@ -8,7 +8,7 @@ export class Attribution {
      * @param {string | undefined} logo none for a credit in words only (Google Maps)
      * @param {boolean} logoOnDark the logo is drawn for a dark background
      * @param {boolean} logoSaysPoweredBy the logo already contains the words "Powered by"
-     * @param {string} [notice] wording the provider requires alongside the logo
+     * @param {string | (() => string)} [notice] wording the provider requires alongside the logo (a function when it changes, like a copyright year)
      * @param {{label: string, url: string}[]} [extraLinks] other links the provider asks for (Data Thistle: add or update an event)
      */
     constructor(name, url, logo, logoOnDark, logoSaysPoweredBy, notice, extraLinks) {
@@ -47,15 +47,15 @@ export const GOOGLE_ATTRIBUTION = new Attribution(
     false);
 
 /**
- * Data Thistle (Go: theatre and shows). Its terms ask for its logo with a link,
- * and links to its pages for adding or updating an event. It publishes no
- * logo file to use, so for now the credit is in words with both links.
+ * Data Thistle (Go: theatre and shows). Its terms ask for its logo (hosted
+ * here, not loaded from its servers) with a link to datathistle.com, links to
+ * its pages for adding or updating an event, and "© <this year> Data Thistle".
  */
 export const DATATHISTLE_ATTRIBUTION = new Attribution(
-    'Listings from Data Thistle',
+    'Data Thistle',
     'https://www.datathistle.com/',
-    undefined,
+    'img/datathistle-logo.svg',
     false,
     false,
-    undefined,
+    () => `© ${new Date().getFullYear()} Data Thistle`,
     [{ label: 'Add or update an event', url: 'https://www.datathistle.com/update/event-listing/' }]);
