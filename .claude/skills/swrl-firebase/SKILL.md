@@ -235,7 +235,7 @@ rules test.
   listeners start only for a signed-in, non-anonymous user.
 - On logout: cancels listeners, clears caches, resets `swrlUser`.
 - `deleteAccount` (Settings) deletes the Auth user only (re-authenticating when
-  asked); the `userDeleted` function removes the data.
+  asked: the Google popup, or the typed password for an email account); the `userDeleted` function removes the data.
 - Supports anonymous login (`loggingInAnonymousView`, "Just a moment…", after
   logging out) as well as full auth.
 
@@ -273,6 +273,19 @@ it's `undefined` until `setUpLogin` resolves.
   `onAuthStateChanged` fires, and Firestore waits for Auth: that is why the app
   opens from its own saved copy first (`firebase/bootCache.js`).
 
+- **Email and password** (3.39.0): `loginWithEmail`, `signUpWithEmail` (creates
+  the account, then `updateProfile` with the name; `handleLoginSuccess` waits
+  for that name before writing the profile, as the auth state changes the
+  moment the account exists) and `sendPasswordReset`, all in `login.js`; the UI
+  is the login sheet (`components/requireLoginScreen.js`), error wording in
+  `model/emailAuth.js`. Email accounts have no `photoURL` (show the people
+  icon) and their email never goes in the profile. Deleting one re-authenticates
+  with the password typed on Settings (`reauthenticateWithCredential`), not the
+  Google popup. The **Email/Password provider must be enabled** in the Firebase
+  console (Authentication → Sign-in method); the emulator allows it already.
+  Firebase keeps one account per email, so an email that joined with Google
+  gets "already an account" on sign up and "use Log in with Google" on log in.
+  No email verification yet.
 - Google sign-in uses `signInWithPopup`. Redirect sign-in does not work off
   the `*.firebaseapp.com` domain (browsers partition the storage it needs).
 - A new host must be on the Firebase Auth authorised-domains list

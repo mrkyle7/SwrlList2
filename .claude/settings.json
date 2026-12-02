@@ -31,5 +31,16 @@
       "Bash(npx vitest run)",
       "Bash(npx vitest run:*)"
     ]
+  },
+  "extraKnownMarketplaces": {
+    "firebase": {
+      "source": {
+        "source": "github",
+        "repo": "firebase/skills"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "firebase@firebase": true
   }
 }

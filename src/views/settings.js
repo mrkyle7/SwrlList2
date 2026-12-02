@@ -18,6 +18,7 @@ import deleteAccount from '../actions/deleteAccount';
 import { showToasterMessage } from '../components/toaster';
 import { latestVersion, refreshApp } from '../components/updateCheck';
 import { shortVersion } from '../model/update';
+import { emailAuthErrorMessage, signsInWithPasswordOnly } from '../model/emailAuth';
 
 export class Settings extends UIView {
     /**
@@ -57,6 +58,10 @@ const deleteConfirmButton = document.getElementById('deleteAccountConfirmButton'
 // @ts-ignore
 const deleteCancel = document.getElementById('deleteAccountCancel');
 const deleteConfirm = document.getElementById('deleteAccountConfirm');
+const deletePasswordField = document.getElementById('deleteAccountPasswordField');
+/** @type {HTMLInputElement} */
+// @ts-ignore
+const deletePassword = document.getElementById('deleteAccountPassword');
 /** @type {HTMLButtonElement} */
 // @ts-ignore
 const refreshButton = document.getElementById('appRefresh');
@@ -145,8 +150,13 @@ function bind(firestore, stateController) {
         refreshApp(words => { refreshButton.textContent = words; });
     });
     deleteStart.addEventListener('click', () => {
+        // an email account confirms with its password (Firebase may ask for a recent sign-in)
+        const askPassword = passwordOnly();
+        deletePasswordField.classList.toggle('hidden', !askPassword);
+        deletePassword.value = '';
         deleteConfirm.classList.remove('hidden');
         deleteStart.classList.add('hidden');
+        if (askPassword) deletePassword.focus();
     });
     deleteCancel.addEventListener('click', hideConfirmation);
     deleteConfirmButton.addEventListener('click', () => removeAccount(firestore, stateController));
@@ -325,7 +335,13 @@ function setRadios(visibility) {
     radios.forEach(radio => radio.checked = visibility !== undefined && radio.value === visibility.id);
 }
 
+/** @return {boolean} whether I sign in with an email and password, not Google */
+function passwordOnly() {
+    return !!swrlUser && signsInWithPasswordOnly(swrlUser.providerData);
+}
+
 function hideConfirmation() {
+    deletePassword.value = '';
     deleteConfirm.classList.add('hidden');
     deleteStart.classList.remove('hidden');
     deleteStart.disabled = false;
@@ -340,10 +356,16 @@ function hideConfirmation() {
  * @param {StateController} stateController
  */
 async function removeAccount(firestore, stateController) {
+    const password = passwordOnly() ? deletePassword.value : undefined;
+    if (password === '') {
+        showToasterMessage('Enter your password first');
+        deletePassword.focus();
+        return;
+    }
     deleteConfirmButton.disabled = true;
     deleteCancel.disabled = true;
     try {
-        const deleted = await deleteAccount(firestore);
+        const deleted = await deleteAccount(firestore, password);
         if (deleted) {
             // back to the home screen with nothing of the old account to go back to
             stateController.changeState(new State(stateController.homeView));
@@ -356,6 +378,17 @@ async function removeAccount(firestore, stateController) {
     } catch (error) {
         console.error('Could not delete the account');
         console.error(error);
+        const code = error && error.code;
+        if (password !== undefined && (code === 'auth/invalid-credential' || code === 'auth/wrong-password'
+            || code === 'auth/invalid-login-credentials' || code === 'auth/too-many-requests')) {
+            // stay on the confirmation so the password can be typed again
+            deleteConfirmButton.disabled = false;
+            deleteCancel.disabled = false;
+            deletePassword.value = '';
+            deletePassword.focus();
+            showToasterMessage(emailAuthErrorMessage(error, 'confirm'));
+            return;
+        }
         hideConfirmation();
         showToasterMessage("Couldn't delete your account. Please try again.");
     }

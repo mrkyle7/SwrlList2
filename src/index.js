@@ -41,6 +41,7 @@ import { setUpKeyboardAccess } from './components/keyboard';
 import { startUpdateCheck } from './components/updateCheck';
 import { initHomeLayout } from './components/homeLayout';
 import { hideLaunchSplash } from './components/launchSplash';
+import showRequireLoginScreen from './components/requireLoginScreen';
 
 /** @type {StateController} */
 let stateController;
@@ -68,6 +69,8 @@ const app = {
                 disableNetwork(firestore);
             }
             setUpLogin(firebaseApp, firestore);
+            // the header's LOG IN (and the sidebar's, which clicks it): Google or email
+            document.getElementById('login').addEventListener('click', () => showRequireLoginScreen());
             initMessaging(firebaseApp, firestore);
             stateController = new StateController(firestore);
             stateController.initialiseAllViews();

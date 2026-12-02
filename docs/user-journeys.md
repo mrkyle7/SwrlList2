@@ -41,6 +41,7 @@ layout applies). Check signed in, signed out (anonymous) and as a friend.
 | Swrl to a friend (recommend screen) | `views/recommend.js` | |
 | Labels, and notes (the Notes tab; stored as private comments) on the swrl page | `components/labels.js`, `components/privateComments.js`, `views/swrlFullPage.js` | |
 | Settings (defaults: visibility, list view, page layout, phone home layout) | `views/settings.js` | |
+| Logging in and out (Google, or email and password: log in, create an account, reset the password), and Settings → Delete my account | `components/requireLoginScreen.js`, `firebase/login.js`, `model/emailAuth.js`, `actions/deleteAccount.js` | one login sheet for the header, sidebar and every "Log in to ..." prompt; email accounts have no photo (people icon) and confirm Delete with their password |
 | Keyboard on desktop (Tab order, Enter on cards and tabs, Esc, skip link) | `components/keyboard.js`, `views/stateController.js` | |
 | An open or installed app getting the new build | `components/updateCheck.js`, `dist/version.json`, Settings → App version | checked once a minute while in use (downloaded at once); switched quietly at next start, or on coming back after 15+ minutes away (same screen, never over typing); asks first only after a release with `updateNotice`; Settings has Refresh / Update |
 | Opening the app offline or on a slow connection | `firebase/bootCache.js`, `firebase/cacheFirst.js`, `www/sw.js` | the first screen from what the device has, then live data in place |

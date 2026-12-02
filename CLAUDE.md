@@ -78,6 +78,7 @@ counts are written by Cloud Functions. Details in the `swrl-firebase` skill.
 | --- | --- |
 | Adding/modifying a screen, view, or the state pipeline | `swrl-architecture` |
 | Touching Firestore (data model, rules, indexes, migration), auth, messaging, or Cloud Functions | `swrl-firebase` |
+| General Firebase know-how (Auth, Firestore, rules, CLI) | the Firebase plugin's skills (`firebase@firebase`, enabled in `.claude/settings.json`); `swrl-firebase` wins where they differ |
 | Adding a new content source (new Type or 3rd-party API) | `swrl-detail-getters` |
 | Building, running or deploying (webpack, Docker, CI, Cloud Run) | `swrl-build-deploy` |
 | Writing or running tests, or fixing type errors | `swrl-testing` |

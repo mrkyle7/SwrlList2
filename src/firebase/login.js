@@ -3,7 +3,8 @@ export let swrlUser;
 export default { swrlUser, setUpLogin };
 
 import {
-    browserPopupRedirectResolver, getAuth, GoogleAuthProvider, onAuthStateChanged, signInAnonymously, signInWithPopup, signOut
+    browserPopupRedirectResolver, createUserWithEmailAndPassword, getAuth, GoogleAuthProvider, onAuthStateChanged,
+    sendPasswordResetEmail, signInAnonymously, signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile
 } from 'firebase/auth';
 import { deleteField, doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { Collection } from '../constants/Collection';
@@ -40,7 +41,7 @@ export function setUpLogin(firebaseApp, firestore) {
     loginFirestore = firestore;
     document.querySelector("#logout").addEventListener("click", logout);
     document.querySelector("#logout").addEventListener("touchstart", logout);
-    document.querySelector("#login").addEventListener("click", () => login(firestore));
+    // #login (the header's LOG IN) opens the login sheet: index.js binds it
     // Open at once as whoever was signed in last time, from the copy saved on
     // this device (firebase/bootCache.js): Firebase Auth checks the saved
     // sign-in with the server before answering, a round trip or more on a
@@ -161,10 +162,62 @@ function login(firestore) {
 }
 
 /**
+ * A new email account is signed in the moment it is created, before its name
+ * is saved, so the profile write waits for the name.
+ *
+ * @type {Promise<void> | undefined}
+ */
+let nameBeingSaved;
+
+/**
+ * Logs in with an email and password. Firebase's auth state change then does
+ * the rest, as for Google. Rejects with the Firebase error.
+ *
+ * @param {string} email
+ * @param {string} password
+ */
+export async function loginWithEmail(email, password) {
+    await signInWithEmailAndPassword(auth, email.trim(), password);
+}
+
+/**
+ * Creates an account with an email and password and saves the person's name
+ * on it, which their profile, friend search and cards show. Rejects with the
+ * Firebase error.
+ *
+ * @param {string} name
+ * @param {string} email
+ * @param {string} password
+ */
+export async function signUpWithEmail(name, email, password) {
+    /** @type {() => void} */
+    let nameSaved;
+    nameBeingSaved = new Promise(resolve => { nameSaved = resolve; });
+    try {
+        const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
+        await updateProfile(credential.user, { displayName: name.trim() });
+    } finally {
+        nameSaved();
+        nameBeingSaved = undefined;
+    }
+}
+
+/**
+ * Emails a link to choose a new password. Firebase does not say whether the
+ * address has an account, and neither do we. Rejects with the Firebase error.
+ *
+ * @param {string} email
+ */
+export async function sendPasswordReset(email) {
+    await sendPasswordResetEmail(auth, email.trim());
+}
+
+/**
 * @param {import('firebase/firestore').Firestore} firestore 
 */
-function handleLoginSuccess(firestore) {
+async function handleLoginSuccess(firestore) {
     resolveLoginReady();
+    if (nameBeingSaved) await nameBeingSaved;
     updateSwrlerDetails(firestore);
     setUpRecommendationsListener(firestore);
     setUpListEntriesListener(firestore);
@@ -181,7 +234,8 @@ function showSignedIn() {
     showLoginButtons();
     /** @type {HTMLImageElement} */
     const userPhotoElement = document.querySelector("#userPhoto");
-    userPhotoElement.src = swrlUser.photoURL;
+    // email accounts have no photo
+    userPhotoElement.src = swrlUser.photoURL || 'img/emoji_people-24px.svg';
     userPhotoElement.addEventListener('error',
     /**
      * @param {Event} e
@@ -200,7 +254,7 @@ function showSignedIn() {
     document.getElementById("friendsMenu").classList.remove('hidden');
     document.getElementById("settingsMenu").classList.remove('hidden');
     document.getElementById("login").classList.add('hidden');
-    document.getElementById("loginStatus").textContent = swrlUser.displayName;
+    document.getElementById("loginStatus").textContent = swrlUser.displayName || 'You';
 }
 
 /**

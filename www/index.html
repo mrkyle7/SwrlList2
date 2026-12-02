@@ -444,6 +444,9 @@
             <button id="deleteAccountStart" class="settingsDangerButton settingsDangerButtonQuiet" type="button">Delete my account…</button>
             <div id="deleteAccountConfirm" class="settingsConfirm hidden">
               <p class="settingsConfirmText">Are you sure? Your account and all of its data will be gone for good.</p>
+              <label id="deleteAccountPasswordField" class="loginField hidden">Your password
+                <input id="deleteAccountPassword" type="password" autocomplete="current-password">
+              </label>
               <div class="settingsConfirmButtons">
                 <button id="deleteAccountConfirmButton" class="settingsDangerButton" type="button">Yes, delete everything</button>
                 <button id="deleteAccountCancel" class="friendButton friendButtonQuiet" type="button">Cancel</button>
@@ -640,10 +643,30 @@
     <a href="#" class="phoneNavItem" data-nav="go"><span class="phoneNavIcon" style="--nav-colour:#D9576B"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6zM15 5v2M15 11v2M15 17v2"/></svg></span><span>Go</span></a>
   </nav>
   <div id="loginSheetBackdrop" class="sheetBackdrop hidden"></div>
-  <div id="loginSheet" class="bottomSheet hidden" role="dialog" aria-modal="true" aria-labelledby="loginSheetTitle">
+  <div id="loginSheet" class="bottomSheet loginSheet hidden" role="dialog" aria-modal="true" aria-labelledby="loginSheetTitle">
     <h3 id="loginSheetTitle">Log in</h3>
-    <p class="loginSheetText">Swrl List keeps your list and lets you swrl things to your friends. It's free, and you log in with your Google account.</p>
+    <p class="loginSheetText">Swrl List keeps your list and lets you swrl things to your friends. It's free.</p>
     <button type="button" id="loginSheetGo" class="sheetApply">Log in with Google</button>
+    <p class="loginDivider"><span>or with your email</span></p>
+    <form id="loginEmailForm" class="loginEmailForm" novalidate>
+      <label id="loginNameField" class="loginField hidden">Your name
+        <input id="loginName" type="text" autocomplete="name" maxlength="50">
+        <span class="loginFieldHint">Your friends find you by it</span>
+      </label>
+      <label class="loginField">Email
+        <input id="loginEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false">
+      </label>
+      <label class="loginField">Password
+        <input id="loginPassword" type="password" autocomplete="current-password">
+        <span id="loginPasswordHint" class="loginFieldHint hidden">At least 6 characters</span>
+      </label>
+      <p id="loginEmailMessage" class="loginEmailMessage" role="status" aria-live="polite"></p>
+      <button type="submit" id="loginEmailGo" class="loginEmailButton">Log in with email</button>
+    </form>
+    <div class="loginLinks">
+      <button type="button" id="loginSwitchMode" class="loginLink">New here? Create an account</button>
+      <button type="button" id="loginForgot" class="loginLink">Forgot your password?</button>
+    </div>
     <button type="button" id="loginSheetCancel" class="sheetCancel">Not now</button>
   </div>
   <!-- The search button, bottom right on phones (components/quickAdd.js) -->
