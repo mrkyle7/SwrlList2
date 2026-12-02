@@ -23,7 +23,7 @@ them changes; the code is described in the skills (`swrl-architecture`,
 ## Android (installed app)
 
 - **Long-press the Swrl List icon** for its shortcuts: Search everything,
-  Watch, Read, Listen, Play, Eat (the manifest's `shortcuts`). Drag one onto the home
+  Watch, Read, Listen, Play, Eat, Go (the manifest's `shortcuts`). Drag one onto the home
   screen to make it an icon of its own: "Search everything" opens straight into
   the search box.
 - **Share from another app** (Chrome, IMDb, Goodreads, Letterboxd, Spotify,

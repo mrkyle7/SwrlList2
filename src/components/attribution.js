@@ -22,6 +22,15 @@ export function createAttribution(attribution) {
         link.className = 'attributionLink attributionText';
         link.textContent = attribution.name;
         element.appendChild(link);
+        attribution.extraLinks.forEach(extra => {
+            const more = document.createElement('a');
+            more.className = 'attributionLink attributionText attributionExtra';
+            more.href = extra.url;
+            more.target = '_blank';
+            more.rel = 'noopener';
+            more.textContent = extra.label;
+            element.appendChild(more);
+        });
         if (attribution.notice) {
             const notice = document.createElement('p');
             notice.className = 'attributionNotice';

@@ -15,7 +15,7 @@ layout applies). Check signed in, signed out (anonymous) and as a friend.
 
 | Journey | Where in the code | Notes |
 | --- | --- | --- |
-| Home tiles (counts per category; five with Eat) | `views/homePage.js`, `model/listView.js` (`countsByCategory`, `inProgressByCategory`), `model/homeLayout.js` (`homeTileCounts`) | desktop shows the counts on the tile; phones with the Cards home layout (the default) show them as pills; phones with Tiles show the tiles only |
+| Home tiles (counts per category; six, with Eat and Go: a 2x3 grid on phones, one row of six on desktop) | `views/homePage.js`, `model/listView.js` (`countsByCategory`, `inProgressByCategory`), `model/homeLayout.js` (`homeTileCounts`) | desktop shows the counts on the tile; phones with the Cards home layout (the default) show them as pills; phones with Tiles show the tiles only |
 | Home "Swrled to you" strip (desktop, and phones with Cards) | `views/homePage.js` | |
 | Phone bottom bar (Cards home layout) | `components/phoneNav.js`, `StateController._switchCategory` | home and the category lists only; keeps the tab when switching category; no Search item (the round search button does that) |
 | Quick ways into search (home search box, Tiles header button, the round search button, sidebar Search) | `StateController.openSearchEverything`, `#homeSearch`, `#headerSearch` | the cursor lands in the box |
@@ -28,7 +28,8 @@ layout applies). Check signed in, signed out (anonymous) and as a friend.
 | Filter sheet and the count on the Filter button | `views/stateController.js` (`showFilters`, `applyFilters`, `_show*Filter`), `constants/Filter.js`, `model/listView.js` (`activeFilterCount`) | "In progress" left the sheet for Your list's switch; a filter that only means something on Your list must not be carried to Discover, Search or a swrler |
 | "Can't decide? Pick for me" | `components/tonightPicker.js` | tile captions |
 | Swrl page: header buttons and toggles (phone and desktop) | `views/swrlFullPage.js`, `#swrlPageButtons` | toggles must line up at 360px with the longest label |
-| Eat search: "Near me / In [town]" | `components/eatWhere.js`, `search/eatSearch.js` | only on the Eat search; changing it searches again |
+| Eat and Go search: "Near me / In [town]" | `components/eatWhere.js`, `search/eatSearch.js`, `search/goSearch.js` | only on the Eat and Go searches (one shared choice); changing it searches again |
+| A show's "Where and when" (Go) | `components/swrlPageSections.js` (`buildShowVenues`), `model/show.js` | venues live from Data Thistle, never saved; "This run has ended" after the last date |
 | Search results cards | `views/searchResults.js` → `components/swrl.js` | every search shows my own matching swrls first (that category's only), even when the sources fail; Search everything then adds each source as it answers |
 | Adding from search: the note and labels sheet | `components/addDetailsSheet.js`, `components/buttons.js` (`addAddButton`) | search results only; the home strip and inbox add without it |
 | Discover: list (leaves out what is on my list or done) | `views/swrlList.js` | |

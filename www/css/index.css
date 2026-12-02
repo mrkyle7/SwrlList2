@@ -5941,16 +5941,15 @@ body:has(#login:not(.hidden)) .headerSearch {
     text-decoration: underline;
 }
 
-/* Eat on the home screens: five categories */
-@media (max-width: 1024px) {
-    /* Cards: the fifth tile takes the whole row under the 2x2 grid */
-    body[data-home-layout="cards"] .main .section.eat {
-        grid-column: 1 / -1;
-    }
+/* --- Go: theatre and shows (a theatre red; dark text 4.2:1, as on the other tiles) */
+.main .section.go {
+    background: #D9576B;
 }
+
+/* Six categories on the home screens: Cards on phones is an even 2x3 grid */
 @media only screen and (min-width: 1025px) {
     .main .sections {
-        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-template-columns: repeat(6, minmax(0, 1fr));
     }
     .main .section h2 {
         font-size: 24px;
@@ -6530,4 +6529,68 @@ body.imageViewerOpen {
     max-height: 160px;
     margin-bottom: 8px;
     overflow-y: auto;
+}
+
+/* --- Go: a show's "Where and when" (components/swrlPageSections.js) --------- */
+.showVenue {
+    display: grid;
+    gap: 4px;
+    padding: 14px;
+    border-radius: 16px;
+    background: #f4f5f7;
+}
+
+.showVenue + .showVenue {
+    margin-top: 10px;
+}
+
+.showVenueName, .showVenueWhere {
+    margin: 0;
+    font-weight: 800;
+}
+
+.showVenueAddress, .showVenueWhen {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 15px;
+}
+
+.showVenueActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.showVenueBook, .showVenueMap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 999px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+/* a deeper shade of Go's red, so its white text reads (5.6:1) */
+.showVenueBook {
+    background: #B83A4B;
+    color: #fff;
+}
+
+.showVenueMap {
+    border: 1px solid #c9ced6;
+    background: #fff;
+    color: #222222;
+}
+
+.showVenueBook:focus-visible, .showVenueMap:focus-visible {
+    outline: 3px solid var(--swrl-blue-strong);
+    outline-offset: 2px;
+}
+
+/* Data Thistle's second link, next to its credit */
+.attributionExtra {
+    margin-left: 16px;
 }

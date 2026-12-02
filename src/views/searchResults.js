@@ -16,7 +16,7 @@ import { State } from '../model/state';
 import { getAllListEntries } from '../listeners/listEntries';
 import { listMatches } from '../model/listMatches';
 import { initEatWhere, showEatWhere } from '../components/eatWhere';
-import { EAT } from '../constants/Category';
+import { EAT, GO } from '../constants/Category';
 
 export class SearchView extends UIView {
     /**
@@ -89,8 +89,9 @@ function showSearch(category, searchText, firestore, stateController) {
     yourListTab.classList.toggle('hidden', category === ALL);
     discoverTab.classList.toggle('hidden', category === ALL);
     // places to eat: near me, or in a town or city
-    showEatWhere(category === EAT);
-    document.body.classList.toggle('eatSearch', category === EAT);
+    // Eat and Go both search somewhere: a town, or near me
+    showEatWhere(category === EAT || category === GO);
+    document.body.classList.toggle('eatSearch', category === EAT || category === GO);
 
     if (category !== currentCategory) {
         clearResults();
@@ -246,7 +247,7 @@ export function initSearchBar(firestore, stateController) {
     })
     // a new place to look searches again for what is typed
     initEatWhere(() => {
-        if (currentCategory === EAT && searchBar.value.trim().length > 0) runSearch(stateController, firestore);
+        if ((currentCategory === EAT || currentCategory === GO) && searchBar.value.trim().length > 0) runSearch(stateController, firestore);
     });
 }
 
@@ -348,7 +349,8 @@ function runSearch(stateController, firestore) {
                         }
                     });
             }
-        }, 500);
+        // Go waits a little longer: its listings allow 1,000 requests a month
+        }, currentCategory === GO ? 900 : 500);
     }
     else {
         if (currentSearchController) {

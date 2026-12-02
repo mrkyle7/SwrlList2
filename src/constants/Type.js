@@ -1,5 +1,5 @@
 import { Constant } from "./Constant";
-import { Attribution, TMDB_ATTRIBUTION, BGG_ATTRIBUTION, GOOGLE_ATTRIBUTION } from "./Attribution";
+import { Attribution, TMDB_ATTRIBUTION, BGG_ATTRIBUTION, GOOGLE_ATTRIBUTION, DATATHISTLE_ATTRIBUTION } from "./Attribution";
 import { DetailGetter } from "../detailGetters/detailGetter";
 import { TmdbFilmDetailGetter } from "../detailGetters/tmdbFilmDetailGetter";
 import { TmdbTVDetailGetter } from "../detailGetters/tmdbTVDetailGetter";
@@ -8,6 +8,7 @@ import { GeekDetailGetter } from "../detailGetters/geekDetailGetter";
 import { ItunesAlbumGetter } from "../detailGetters/itunesAlbumGetter";
 import { ItunesPodcastGetter } from "../detailGetters/itunesPodcastGetter";
 import { GooglePlaceGetter } from "../detailGetters/googlePlaceGetter";
+import { DataThistleEventGetter } from "../detailGetters/dataThistleEventGetter";
 
 export class Type extends Constant {
     /**
@@ -93,7 +94,17 @@ export const RESTAURANT = new Type(
     GOOGLE_ATTRIBUTION
 )
 
-export const types = Object.freeze([FILM, TV, BOOK, PODCAST, ALBUM, BOARDGAME, VIDEOGAME, RESTAURANT])
+/** Theatre and shows, from Data Thistle (Go). */
+export const SHOW = new Type(
+    9,
+    'SHOW',
+    'show',
+    null,
+    new DataThistleEventGetter(),
+    DATATHISTLE_ATTRIBUTION
+)
+
+export const types = Object.freeze([FILM, TV, BOOK, PODCAST, ALBUM, BOARDGAME, VIDEOGAME, RESTAURANT, SHOW])
 
 export const typeFromId =
     /**
