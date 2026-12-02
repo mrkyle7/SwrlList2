@@ -149,14 +149,16 @@ function searchTerm(value) {
 // No key needed, but browsers on some phones and networks fail to reach Apple's
 // API directly; through here they don't, and failures show in our logs.
 
-const ITUNES_SEARCH = { music: 'album', podcast: 'podcast' };
+// music: albums, and tracks (Apple's album search misses some albums that its track search finds: model/itunesAlbums.js)
+const ITUNES_SEARCH = { music: ['album', 'song'], podcast: ['podcast'] };
 const ITUNES_LOOKUP = ['song', 'podcast'];
 
 app.get('/api/v1/itunes/search', function (req, res) {
   const term = searchTerm(req.query.term);
   const media = typeof req.query.media === 'string' ? req.query.media : '';
-  const entity = Object.prototype.hasOwnProperty.call(ITUNES_SEARCH, media) ? ITUNES_SEARCH[media] : undefined;
-  if (!term || !entity || req.query.entity !== entity) {
+  const entities = Object.prototype.hasOwnProperty.call(ITUNES_SEARCH, media) ? ITUNES_SEARCH[media] : [];
+  const entity = typeof req.query.entity === 'string' && entities.includes(req.query.entity) ? req.query.entity : undefined;
+  if (!term || !entity) {
     return res.status(400).json({ error: 'Bad iTunes search' });
   }
   relay(res, {
