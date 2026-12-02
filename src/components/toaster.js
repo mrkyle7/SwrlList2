@@ -46,3 +46,9 @@ function hide(toaster) {
     toaster.classList.add('leaving');
     timeout = setTimeout(() => toaster.classList.remove('show', 'leaving'), 250);
 }
+
+/** Puts the toast away now (a sheet is opening where it would sit). */
+export function hideToasterMessage() {
+    const toaster = document.getElementById('toasterMessage');
+    if (toaster && toaster.classList.contains('show')) hide(toaster);
+}

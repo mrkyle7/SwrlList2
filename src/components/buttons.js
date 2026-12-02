@@ -8,6 +8,7 @@ import showRequireLoginScreen from '../components/requireLoginScreen';
 import { markRecommendationAsRead } from '../actions/markRecommendationAsRead';
 import { showToasterMessage } from './toaster';
 import { openAddDetails } from './addDetailsSheet';
+import { offerReplyAfterDone } from './replySheet';
 import { Constant } from '../constants/Constant';
 import { DISCOVER, SEARCH, INBOX, YOUR_LIST } from '../constants/View';
 import { Swrl } from '../model/swrl';
@@ -260,6 +261,8 @@ export function addDoneButton(swrlDiv, swrl, firestore, swrlsContainer, view) {
                 showToasterMessage('Marked ' + swrl.details.title + ' as done');
                 swrlDiv.querySelector('.swrlNotDone').classList.add('hidden');
                 swrlDiv.querySelector('.swrlDone').classList.remove('hidden');
+                // a friend recommended it? then now is when they would like to hear what I thought
+                offerReplyAfterDone(swrl, firestore, swrlDiv.querySelector('.swrlDone')).catch(error => console.error(error));
                 swrlDiv.querySelector('.swrlAdded').classList.add('hidden');
                 swrlDiv.querySelector('.swrlNotAdded').classList.remove('hidden');
                 showInProgress(swrlDiv, swrl, false);
