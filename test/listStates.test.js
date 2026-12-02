@@ -17,12 +17,12 @@ describe('the parts of my list', () => {
         expect(listStateFromId('done')).toBe(LIST_DONE);
     });
 
-    it('puts everything on the list under Later, started ones also under in progress', () => {
+    it('puts each swrl in one part: not started under Later, started under in progress', () => {
         const waiting = entry({ later: true });
         const started = entry({ later: true, inProgress: true });
         const done = entry({ done: true });
         expect(inListState(waiting, LIST_LATER)).toBe(true);
-        expect(inListState(started, LIST_LATER)).toBe(true);
+        expect(inListState(started, LIST_LATER)).toBe(false);
         expect(inListState(waiting, LIST_IN_PROGRESS)).toBe(false);
         expect(inListState(started, LIST_IN_PROGRESS)).toBe(true);
         expect(inListState(done, LIST_LATER)).toBe(false);
@@ -48,7 +48,7 @@ describe('the parts of my list', () => {
             entry({ done: true, deleted: true, category: watch }),
             entry({ later: true, category: { id: 2 } })
         ];
-        expect(listStateCounts(entries, 1)).toEqual({ later: 2, inProgress: 1, done: 1 });
+        expect(listStateCounts(entries, 1)).toEqual({ later: 1, inProgress: 1, done: 1 });
         expect(listStateCounts(entries, 6)).toEqual({ later: 0, inProgress: 0, done: 0 });
     });
 });

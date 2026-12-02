@@ -3,6 +3,7 @@ import { typeFromId, typeLabel } from '../constants/Type';
 import { getSwrlerCached } from '../firebase/swrler';
 import { getAllMyLabels, getLabelsFor } from '../listeners/labels';
 import { getAllListEntries } from '../listeners/listEntries';
+import { LIST_LATER, inListState } from '../model/listStates';
 import { inboxRecommendationsFor, isRecommendedToMe } from '../listeners/recommendations';
 import { hasLabel, matchesLabels } from '../model/labels';
 import { pickWeighted } from '../model/taste';
@@ -91,7 +92,8 @@ function chip(parent, kind, name, id, value, text, checked) {
  * @param {Category} category
  */
 function listed(category) {
-    return getAllListEntries().filter(entry => entry.later && !entry.deleted && entry.category.id === category.id);
+    // what the Later list shows (the picker sits on it): not what I have started already
+    return getAllListEntries().filter(entry => inListState(entry, LIST_LATER) && entry.category.id === category.id);
 }
 
 /**

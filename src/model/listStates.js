@@ -1,9 +1,9 @@
 import { categoryWords } from './categoryWords';
 
 /**
- * Which part of my list a category's Your list shows: Later (everything on
- * the list, what I have started first), In progress ("Watching", "Booked",
- * ...: started only) or Done. Chosen with the switch in the list toolbar
+ * Which part of my list a category's Your list shows: Later (on the list,
+ * not started yet), In progress ("Watching", "Booked", ...: started) or
+ * Done. Each swrl is in one part only. Chosen with the switch in the list toolbar
  * (views/swrlList.js) and kept on the State as `listState`. Pure; tested in
  * test/listStates.test.js.
  */
@@ -54,7 +54,8 @@ export function inListState(entry, state) {
     if (!entry || entry.deleted) return false;
     if (state === LIST_DONE) return entry.done;
     if (state === LIST_IN_PROGRESS) return entry.later && entry.inProgress;
-    return entry.later;
+    // something started is under Watching (or Reading, ...), not Later as well
+    return entry.later && !entry.inProgress;
 }
 
 /**

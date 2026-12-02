@@ -107,12 +107,14 @@ containers that views attach into.
   singleton `StateController` → set up login → show initial screen.
 
 - **In progress** ("Watching", "Reading", "Listening", "Playing"): wording and
-  ordering in `model/progress.js` (`progressWords(categoryID)`,
-  `inProgressFirst`). Set from the swrl page toggle and the quick button on Your list cards
+  `model/progress.js` (`progressWords(categoryID)`). Each swrl is in one part of
+  Your list only: Later is on the list and not started (`inListState`), so
+  started swrls are under Watching, not pinned on Later; a swrler's Later tab
+  and Pick for me follow the same rule. Set from the swrl page toggle and the quick button on Your list cards
   (`addProgressButton` in `components/buttons.js`, which marks its container
   `data-progress-buttons="on"`; actions `markASwrlAsInProgress` /
   `unmarkASwrlAsInProgress`). Shown as the `.swrlProgress` badge on list and
-  inbox cards (`addProgressBadge`), first on Your List, as the middle of Your
+  inbox cards (`addProgressBadge`), as the middle of Your
   list's Later / Watching / Done switch (`model/listStates.js`: `State.listState`,
   `inListState`; drawn by `showListStates` in `components/listToolbar.js`,
   carried by the filter sheet, the Your list tab and the bottom bar), on a swrler's "In progress" tab
