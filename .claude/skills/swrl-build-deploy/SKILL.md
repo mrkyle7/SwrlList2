@@ -140,7 +140,12 @@ Project `swrl-1118`, region `us-east1`, service `swrl-list`.
   the screen out from under anyone (`updateAction` in `src/model/update.js`):
   - an ordinary new build: it asks the service worker to fetch it
     (`registration.update()`) and does nothing visible; the app opens the new
-    build the next time it starts;
+    build the next time it starts, **or when it comes back into view after
+    `RESUME_AFTER_MS` (15 minutes) away**: an installed app on a phone is
+    resumed far more often than started, so "next start" could be days away
+    (3.37.0). It switches then only if nothing is typed or open, waits for the
+    new worker, keeps the address and is never tried twice in a tab for the
+    same version (`sessionStorage`);
   - a build after a release marked with `updateNotice` in `package.json`
     (`{"version": "x.y.z", "text": "What changed, in a few words"}`, copied into
     `version.json`) when this app is older than that release: a toast with the
@@ -148,6 +153,13 @@ Project `swrl-1118`, region `us-east1`, service `swrl-list`.
     Only that tap reloads, once nothing is typed or open, onto the same screen
     (the address is kept), after waiting for the new worker; never twice in a
     tab for the same version (`sessionStorage`).
+- **Settings → App version** shows the version running and whether a newer
+  one is out (`latestVersion`), with a **Refresh** button (`refreshApp`,
+  "Update" and filled when there is one): it waits for the new worker and
+  reloads onto the same screen, or just reloads. Pressed again in a tab that
+  already reloaded for that build and still runs the old one, it deletes the
+  `swrl-shell-*` caches and unregisters the service worker first, so the next
+  load comes from the server.
 - Mark a release with `updateNotice` only when someone mid-session would be
   confused by the change (a new look, moved navigation). Leave it in place in
   later releases until a newer notice replaces it, so an app that skipped
@@ -155,7 +167,9 @@ Project `swrl-1118`, region `us-east1`, service `swrl-list`.
 - Testing it: build, open the app, then `GIT_SHA=<anything> npm run build`
   (a new version string and new hashes) while it is open; within about 10 s
   the new worker installs (one `swrl-shell-*` cache left) with no reload, and
-  reopening the app opens the new bundle.
+  reopening the app opens the new bundle. For coming back after a while, set
+  `document.visibilityState` to hidden, move `Date.now` on 20 minutes, set it
+  to visible and dispatch `visibilitychange` each time.
 - Testing it: Playwright's `page.route('**/version.json', ...)` works because
   the service worker leaves that path alone.
 

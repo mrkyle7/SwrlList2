@@ -204,6 +204,9 @@ function destroySearch() {
     unmountListToolbar();
     showEatWhere(false);
     document.body.classList.remove('eatSearch');
+    // and Listen's source row: #searchView is display: contents, so its rows must be hidden one by one
+    showMusicSource(false);
+    document.body.classList.remove('musicSearch', 'musicNoted');
     searchView.classList.remove('hidden');
     searchBar.classList.add('hidden');
     tabs.classList.add('hidden');
