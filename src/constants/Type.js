@@ -7,6 +7,9 @@ import { OpenLibraryBookDetailGetter } from "../detailGetters/openLibraryBookDet
 import { GeekDetailGetter } from "../detailGetters/geekDetailGetter";
 import { ItunesAlbumGetter } from "../detailGetters/itunesAlbumGetter";
 import { ItunesPodcastGetter } from "../detailGetters/itunesPodcastGetter";
+import { SpotifyAlbumGetter } from "../detailGetters/spotifyAlbumGetter";
+import { SpotifyShowGetter } from "../detailGetters/spotifyShowGetter";
+import { MusicDetailGetter } from "../detailGetters/musicGetter";
 import { GooglePlaceGetter } from "../detailGetters/googlePlaceGetter";
 import { DataThistleEventGetter } from "../detailGetters/dataThistleEventGetter";
 
@@ -58,14 +61,15 @@ export const PODCAST = new Type(
     'PODCAST',
     'podcast',
     null,
-    new ItunesPodcastGetter()
+    // Apple's or Spotify's, by the id (a swrl keeps working whichever source is chosen later)
+    new MusicDetailGetter(new ItunesPodcastGetter(), new SpotifyShowGetter())
 )
 export const ALBUM = new Type(
     5,
     'ALBUM',
     'album',
     null,
-    new ItunesAlbumGetter()
+    new MusicDetailGetter(new ItunesAlbumGetter(), new SpotifyAlbumGetter())
 )
 export const BOARDGAME = new Type(
     6,

@@ -7,6 +7,7 @@ const querystring = require('querystring');
 const places = require('./serverlib/places');
 const datathistle = require('./serverlib/datathistle');
 const datathistleAuth = require('./serverlib/datathistleAuth');
+const spotify = require('./serverlib/spotify');
 
 const app = express();
 // Built by `npm run build` (webpack): www/ plus bundle.<hash>.js.
@@ -342,6 +343,114 @@ app.get('/api/v1/go/event', function (req, res) {
   }
   relayGo(res, 'go:event:' + id, 'event', '/v1/event/' + id,
     json => datathistle.slimEvent(json, { withVenues: true }), 'go event');
+});
+
+// --- Spotify: Listen's other source (albums and podcasts) ------------------------
+// serverlib/spotify.js has the token handling and the trimming of answers. A
+// personal Spotify app is in "Development Mode": searches answer 10 results at
+// most, and requests share a quota that answers 429 when used up. After a 429
+// the server holds off for a while and answers 503 at once, which the app takes
+// as "use Apple Music instead" (model/musicSource.js). Answers are cached for an hour.
+const SPOTIFY_CACHE_TTL_MS = 60 * 60 * 1000;
+const spotifyTokens = new spotify.TokenCache({
+  fetchToken: () => spotify.fetchToken(credential('SPOTIFY_CLIENT_ID'), credential('SPOTIFY_CLIENT_SECRET'))
+});
+const spotifyCooldown = new spotify.Cooldown();
+
+/**
+ * @param {import('express').Response} res
+ * @param {string} cacheKey
+ * @param {(token: string) => Promise<{status: number, json: any, retryAfter?: number}>} fetchAnswer
+ * @param {(json: any) => any} shape what to send back from a good answer
+ * @param {string} label for the logs
+ */
+async function relaySpotify(res, cacheKey, fetchAnswer, shape, label) {
+  const cached = proxyCache.get(cacheKey);
+  if (cached && cached.expires > Date.now()) {
+    res.setHeader('Cache-Control', 'public, max-age=900');
+    return res.type('application/json').send(cached.body);
+  }
+  const unavailable = (/** @type {string} */ reason, /** @type {number} */ status = 503) =>
+    res.status(status).json({ error: 'Spotify is not available right now', reason });
+  if (!credential('SPOTIFY_CLIENT_ID') || !credential('SPOTIFY_CLIENT_SECRET')) {
+    return res.status(503).json({ error: 'Spotify search is not set up yet', reason: 'not set up' });
+  }
+  if (spotifyCooldown.active()) return unavailable('unavailable');
+  try {
+    let token = await spotifyTokens.token();
+    let answer = await fetchAnswer(token);
+    if (answer.status === 401) {
+      // expired or revoked: a new token, once
+      spotifyTokens.refused(token);
+      token = await spotifyTokens.token();
+      answer = await fetchAnswer(token);
+    }
+    if (answer.status === 200 && answer.json) {
+      const body = JSON.stringify(shape(answer.json));
+      if (proxyCache.size >= PROXY_CACHE_MAX_ENTRIES) proxyCache.delete(proxyCache.keys().next().value);
+      proxyCache.set(cacheKey, { expires: Date.now() + SPOTIFY_CACHE_TTL_MS, body });
+      res.setHeader('Cache-Control', 'public, max-age=900');
+      return res.type('application/json').send(body);
+    }
+    if (answer.status === 429) {
+      const quota = Boolean(answer.json && answer.json.error && answer.json.error.reason === 'QUOTA_EXCEEDED');
+      const seconds = spotifyCooldown.hit({ retryAfter: answer.retryAfter, quota });
+      console.error(`Spotify ${quota ? 'quota used up' : 'rate limit'} for ${label}: holding off ${seconds}s`);
+      return unavailable('unavailable');
+    }
+    if (answer.status === 403) {
+      // a Development Mode app whose owner's Premium lapsed, or a user not on its list
+      spotifyCooldown.hit({});
+      console.error(`Spotify answered 403 for ${label} (is the app owner's Premium current?)`);
+      return unavailable('unavailable');
+    }
+    console.error(`Spotify answered ${answer.status} for ${label}`);
+    // never pass on a 401: it is our token that was refused
+    if (answer.status === 404 || answer.status === 400) return res.status(404).json({ error: 'Spotify does not know that' });
+    return unavailable('unavailable', 502);
+  } catch (error) {
+    console.error(`Spotify failed for ${label}: ${error.message}`);
+    return unavailable('unavailable', 502);
+  }
+}
+
+app.get('/api/v1/spotify/search', function (req, res) {
+  const q = searchTerm(req.query.q);
+  const type = typeof req.query.type === 'string' ? req.query.type : '';
+  const path = q ? spotify.searchPath({ q, type }) : undefined;
+  if (!path) {
+    return res.status(400).json({ error: 'Bad search: say what to look for (two letters or more), as an album or a show' });
+  }
+  relaySpotify(res, 'spotify:search:' + path.toLowerCase(), token => spotify.call(path, token),
+    json => spotify.searchAnswer(json, /** @type {'album' | 'show'} */ (type)), 'spotify search');
+});
+
+app.get('/api/v1/spotify/album', function (req, res) {
+  const id = spotify.cleanId(req.query.id);
+  if (!id) return res.status(400).json({ error: 'Bad album id' });
+  relaySpotify(res, 'spotify:album:' + id, async token => {
+    const album = await spotify.call('/v1/albums/' + id + '?market=' + spotify.DEFAULT_MARKET, token);
+    if (album.status !== 200 || !album.json) return album;
+    // an album has no genres of its own: the first artist's (a second request, and only a nice-to-have)
+    const artistId = album.json.artists && album.json.artists[0] && spotify.cleanId(album.json.artists[0].id);
+    let genres;
+    if (artistId) {
+      try {
+        const artist = await spotify.call('/v1/artists/' + artistId, token);
+        if (artist.status === 200 && artist.json) genres = artist.json.genres;
+      } catch (error) {
+        // the page does without them
+      }
+    }
+    return { status: 200, json: { album: album.json, genres } };
+  }, json => spotify.slimAlbum(json.album, { genres: json.genres }), 'spotify album');
+});
+
+app.get('/api/v1/spotify/show', function (req, res) {
+  const id = spotify.cleanId(req.query.id);
+  if (!id) return res.status(400).json({ error: 'Bad show id' });
+  relaySpotify(res, 'spotify:show:' + id, token => spotify.call('/v1/shows/' + id + '?market=' + spotify.DEFAULT_MARKET, token),
+    spotify.slimShow, 'spotify show');
 });
 
 // --- Spotify oEmbed ---------------------------------------------------------------

@@ -1,4 +1,6 @@
-import { appendAttribution } from '../components/attribution';
+import { appendAttributions } from '../components/attribution';
+import { attributionFor } from '../constants/Attribution';
+import { sourceOfSwrl, SPOTIFY } from '../model/musicSource';
 import { collection, getDocs, query, where, orderBy } from 'firebase/firestore';
 export default { showList, destroyList };
 
@@ -339,11 +341,19 @@ function renderNextSwrls(swrls, stateController, view, firestore, firstLoad) {
         swrlsContainer.appendChild(showMoreSwrls);
     }
     // Last, so it stays below the items and the "show more" button.
+    if (firstLoad) listCredits = new Set();
+    swrlsToRender.forEach(swrl => {
+        // Spotify's credit comes with its albums and podcasts, whatever the category's own
+        if (sourceOfSwrl(swrl) === SPOTIFY) listCredits.add(attributionFor(swrl));
+    });
     if (swrlsContainer.querySelector('.swrl')) {
-        appendAttribution(swrlsContainer, currentCategory.attribution);
+        appendAttributions(swrlsContainer, [currentCategory.attribution, ...listCredits]);
     }
     placePickBar();
 }
+
+/** The credits Spotify's swrls on the list showing need (its logo), once each. @type {Set<import('../constants/Attribution').Attribution>} */
+let listCredits = new Set();
 
 /** The "Can't decide?" bar, while my list shows it. @type {HTMLElement | undefined} */
 let pickBar;

@@ -36,7 +36,7 @@ export function createAttribution(attribution) {
     const logo = document.createElement('img');
     logo.className = attribution.logoOnDark ? 'attributionLogo attributionLogoOnDark' : 'attributionLogo';
     logo.src = attribution.logo;
-    logo.alt = attribution.logoSaysPoweredBy ? `Powered by ${attribution.name}` : attribution.name;
+    logo.alt = attribution.altText || (attribution.logoSaysPoweredBy ? `Powered by ${attribution.name}` : attribution.name);
     link.appendChild(logo);
     element.appendChild(link);
     finish(element, attribution);

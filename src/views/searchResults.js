@@ -16,7 +16,11 @@ import { State } from '../model/state';
 import { getAllListEntries } from '../listeners/listEntries';
 import { listMatches } from '../model/listMatches';
 import { initEatWhere, showEatWhere } from '../components/eatWhere';
-import { EAT, GO } from '../constants/Category';
+import { initMusicSource, showMusicSource, showMusicNote } from '../components/musicSource';
+import { getMusicSource } from '../model/musicChoice';
+import { SPOTIFY, fallbackNote, sourceOfSwrl } from '../model/musicSource';
+import { attributionFor } from '../constants/Attribution';
+import { EAT, GO, LISTEN } from '../constants/Category';
 
 export class SearchView extends UIView {
     /**
@@ -92,6 +96,9 @@ function showSearch(category, searchText, firestore, stateController) {
     // Eat and Go both search somewhere: a town, or near me
     showEatWhere(category === EAT || category === GO);
     document.body.classList.toggle('eatSearch', category === EAT || category === GO);
+    // Listen: which source searches (Apple Music or Spotify), switchable right here
+    showMusicSource(category === LISTEN);
+    document.body.classList.toggle('musicSearch', category === LISTEN);
 
     if (category !== currentCategory) {
         clearResults();
@@ -249,6 +256,10 @@ export function initSearchBar(firestore, stateController) {
     initEatWhere(() => {
         if ((currentCategory === EAT || currentCategory === GO) && searchBar.value.trim().length > 0) runSearch(stateController, firestore);
     });
+    // a new source searches again for what is typed
+    initMusicSource(firestore, () => {
+        if (currentCategory === LISTEN && searchBar.value.trim().length > 0) runSearch(stateController, firestore);
+    });
 }
 
 function cancelCurrentSearch() {
@@ -324,6 +335,9 @@ function runSearch(stateController, firestore) {
                     .then((result) => {
                         if (result.id === currentSearchID) {
                             loadingbar.classList.add('hidden');
+                            // Spotify could not answer: Apple Music was searched, and the row says so
+                            // @ts-ignore only Listen's search says it
+                            if (searchedCategory === LISTEN) showMusicNote(result.fellBack ? fallbackNote(result.fellBack) : '');
                             if (shown && shown.size > 0) {
                                 // below what is showing, then say what could not be searched
                                 show(result.results);
@@ -350,7 +364,8 @@ function runSearch(stateController, firestore) {
                     });
             }
         // Go waits a little longer: its listings allow 1,000 requests a month
-        }, currentCategory === GO ? 900 : 500);
+        // Go and Spotify share a quota with other searches: wait a little longer for the typing to stop
+        }, currentCategory === GO || (currentCategory === LISTEN && getMusicSource() === SPOTIFY) ? 900 : 500);
     }
     else {
         if (currentSearchController) {
@@ -405,9 +420,10 @@ function processResults(results, firestore, searchText, stateController, failed 
         });
         // Part of the results, so it is only there when results are.
         if (currentCategory === ALL) {
-            appendAttributions(searchResulList, results.map(swrl => swrl.type.attribution));
+            appendAttributions(searchResulList, results.map(attributionFor));
         } else {
-            appendAttribution(searchResulList, currentCategory.attribution);
+            // the category's, and Spotify's when some of these came from it
+            appendAttributions(searchResulList, [currentCategory.attribution, ...results.map(swrl => sourceOfSwrl(swrl) === SPOTIFY ? attributionFor(swrl) : undefined)]);
         }
     }
 }
@@ -432,7 +448,7 @@ function appendResults(results, firestore, stateController) {
     const credits = [...searchResulList.querySelectorAll(':scope > .attribution')];
     credits.forEach(credit => credit.remove());
     results.forEach(swrl => renderSwrl(stateController, SEARCH, swrl, firestore, searchResulList));
-    appendAttributions(searchResulList, results.map(swrl => swrl.type.attribution));
+    appendAttributions(searchResulList, results.map(attributionFor));
     // the credits of earlier batches too, once each
     credits.forEach(credit => {
         if (![...searchResulList.querySelectorAll(':scope > .attribution')].some(existing => existing.isEqualNode(credit))) {

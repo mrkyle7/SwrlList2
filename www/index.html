@@ -414,6 +414,20 @@
             </div>
             <p class="settingsNote">The round button at the bottom right on phones and tablets, for adding something quickly.</p>
           </div>
+          <div class="friendsSection">
+            <h2 class="friendsHeading">Music search</h2>
+            <div class="settingsOptions" role="radiogroup" aria-label="Music search">
+              <label class="settingsOption">
+                <input type="radio" name="musicSource" value="apple">
+                <span class="settingsOptionText"><span class="settingsOptionTitle">Apple Music</span><span class="settingsOptionHint">Albums and podcasts from Apple, with long lists of results</span></span>
+              </label>
+              <label class="settingsOption">
+                <input type="radio" name="musicSource" value="spotify">
+                <span class="settingsOptionText"><span class="settingsOptionTitle">Spotify</span><span class="settingsOptionHint">Albums and podcasts from Spotify, a short list of the best matches</span></span>
+              </label>
+            </div>
+            <p class="settingsNote">Where Listen looks. You can also switch on the Listen search itself. Swrls you saved from either one keep working.</p>
+          </div>
           <div id="deleteAccountSection" class="friendsSection settingsDanger">
             <h2 class="friendsHeading">Delete my account</h2>
             <p class="settingsNote">This permanently deletes your account and everything in it: your lists, your private notes and labels, your friends and friend requests, your saved searches and the recommendations you sent. It can't be undone.</p>
@@ -431,6 +445,12 @@
     </div>
     <div id="recommendationList" class="hidden swrlsContainer"></div>
     <div id="searchView" class="hidden">
+      <div id="musicSource" class="musicSource hidden" role="group" aria-label="Where to search for music and podcasts">
+        <span class="musicSourceLabel">Search with</span>
+        <button type="button" id="musicSourceApple" class="musicSourceChip" aria-pressed="true">Apple Music</button>
+        <button type="button" id="musicSourceSpotify" class="musicSourceChip" aria-pressed="false">Spotify</button>
+        <p id="musicSourceNote" class="musicSourceNote" aria-live="polite"></p>
+      </div>
       <div id="eatWhere" class="eatWhere hidden" role="group" aria-label="Where to look">
         <button type="button" id="eatNearMe" class="eatWhereChip" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Near me</button>
         <button type="button" id="eatInTown" class="eatWhereChip" aria-pressed="true">In</button>

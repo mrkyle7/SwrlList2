@@ -42,6 +42,7 @@ the change:
 | --- | --- | --- |
 | A thing in a list (lists, search, Swrls inbox) | One card, built from the `#swrl` template everywhere (the inbox is the exception below): compact (56px poster, icon buttons bottom right) or detailed (92px poster, labelled buttons in an equal grid). The Filter / Compact / Detailed toolbar switches them (on Your list it starts with the Later / Watching / Done switch). On desktop the cards sit in a grid of columns, never one card stretched across the page | `#swrl` template, `components/swrl.js` |
 | A recommendation in the Swrls inbox | The recommendation is the point, so the card is the poster and title, then who sent it (face and name, one 44px button to their list, and the date) with their **whole message** in a grey speech bubble (16px, wrapped, never cut to a line; pink-tinted while unread, with a "New" pill by the title), then three things: one filled **Add to your list** (turns into an outlined "✓ On your list", or "Done"; select again to take it back), **Reply**, and **⋯ More**, which opens a row under them: Mark as read / unread, Mark as done, Dismiss (with Undo in the toast). Love, Swrl to a friend and the quick buttons are not on inbox cards (they stay wired, hidden): tap the card for the swrl's page. "From you" cards show "To Bobby" and the message with just Message. Esc closes More and returns to its button | `components/recommendation.js`, `.recommendation*` |
+| Which source a search uses (Listen) | A row under the Listen search box: "Search with" and two 44px chips, **Apple Music** and **Spotify**, the one in use ticked and in Listen's purple tint; a tap switches it, saves it (profile `musicSource`, also a setting under "Music search") and searches again. When Spotify cannot answer, Apple Music is searched instead and a muted line under the chips says so ("Spotify isn't answering right now, so these are from Apple Music."); the results move down to make room. Search everything has no row and follows the same choice | `components/musicSource.js`, `.musicSource*` |
 | My note on a card | My latest note under the swrled-by line, same 16px icon column: one grey line in compact, a quiet box with a pink edge (up to 3 lines) in detailed (`.swrlNote`, `showNote`) | `components/swrl.js` |
 | Something is in a tab | A small pink dot after the tab's name (Notes); a count badge only when the number matters (Friends) | `components/pageTabs.js` |
 | My state on a card | A small pink pill under the title (`.swrlProgress`: "Watching") | `components/buttons.js` |
@@ -92,6 +93,7 @@ the change:
 - The inbox and sidebar count badges sit on blue `#4990e2`: white text there is
   3.3:1, so use the darker blue `#1769d6` or bold 14px+.
 - Never say something with colour alone: a state also has a word or a shape.
+- Spotify's artwork is never cropped, covered or altered, and its full logo comes with any of its data (3.35.0): its covers use `object-fit: contain` (`data-artwork="whole"`), never `cover`.
 
 **Wording**
 - Sentence case. A button is a verb and an object ("Add to your list",

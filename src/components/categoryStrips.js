@@ -1,4 +1,5 @@
 import { doc } from 'firebase/firestore';
+import { markWholeArtwork } from './artwork';
 import { getDocFast } from '../firebase/cacheFirst';
 import { Collection } from '../constants/Collection';
 import { Category } from '../constants/Category';
@@ -193,6 +194,7 @@ function strip(title, items, stateController, seeAll) {
         const poster = document.createElement('img');
         poster.className = 'stripPoster';
         poster.alt = '';
+        markWholeArtwork(poster, swrl);
         poster.loading = 'lazy';
         poster.src = swrl.details.imageUrl || 'img/NoPoster.jpg';
         poster.addEventListener('error', () => { poster.src = 'img/NoPoster.jpg'; }, { once: true });

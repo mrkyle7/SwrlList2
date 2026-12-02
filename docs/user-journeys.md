@@ -29,6 +29,9 @@ layout applies). Check signed in, signed out (anonymous) and as a friend.
 | "Can't decide? Pick for me" | `components/tonightPicker.js` | tile captions |
 | Swrl page: header buttons and toggles (phone and desktop) | `views/swrlFullPage.js`, `#swrlPageButtons` | toggles must line up at 360px with the longest label |
 | Eat and Go search: "Near me / In [town]" | `components/eatWhere.js`, `search/eatSearch.js`, `search/goSearch.js` | only on the Eat and Go searches (one shared choice); changing it searches again |
+| Listen search: which source (Apple Music or Spotify) | `components/musicSource.js`, `search/listenSearch.js`, `model/musicChoice.js`, `model/musicSource.js` | the row under the search box on Listen only; Search everything follows the same choice; Spotify falls back to Apple Music and says so; Spotify needs 3 letters |
+| Settings: Music search | `views/settings.js`, `actions/setMusicSource.js` | same choice as the row; profile `musicSource` |
+| Spotify swrls everywhere (cards, strips, picker, inbox, page, lists) | `components/artwork.js`, `constants/Attribution.js` (`attributionFor`), `model/musicSource.js` (`sourceOfSwrl`) | Spotify's logo credit and whole artwork wherever its data shows; the page links back ("Listen on Spotify"); old Apple swrls are unchanged |
 | A show's "Where and when" (Go) | `components/swrlPageSections.js` (`buildShowVenues`), `model/show.js` | venues live from Data Thistle, never saved; "This run has ended" after the last date |
 | Search results cards | `views/searchResults.js` → `components/swrl.js` | every search shows my own matching swrls first (that category's only), even when the sources fail; Search everything then adds each source as it answers |
 | Adding from search: the note and labels sheet | `components/addDetailsSheet.js`, `components/buttons.js` (`addAddButton`) | search results only; the home strip and inbox add without it |

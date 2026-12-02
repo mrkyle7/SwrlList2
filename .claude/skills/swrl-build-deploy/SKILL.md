@@ -67,7 +67,18 @@ Locally stub `/api/v1/go/*` in Playwright (fixtures: run `searchAnswer` /
 `slimEvent` over a saved `/events` answer).
 (`/api/v1/geek/*` is paused, answering 503 at once, while `BGG_PAUSED` is
 true in `server.js`: we are waiting for BGG to issue the key.)
-Searches need `TMDB_API_KEY`, `OMDB_API_KEY`, `BGG_API_TOKEN` and `DATATHISTLE_TOKEN` (plus `DATATHISTLE_REFRESH_TOKEN`) in the
+`/api/v1/spotify/search`, `/album` and `/show` (**Spotify Web API**,
+`serverlib/spotify.js`, tested in `test/spotify.test.js`) use `SPOTIFY_CLIENT_ID`
+and `SPOTIFY_CLIENT_SECRET` (GitHub secrets, copied by the deploy's `sync` into
+Secret Manager `swrl-list-spotify-client-id` / `-secret`; terraform's `secrets`
+list). The client credentials flow needs no one to sign in: the token lasts an
+hour and is kept in memory. The Spotify app is in Development Mode (the owner
+needs Premium; if it lapses every call answers 403, and the server holds off).
+A 429 starts a cooldown, answers 503 `{reason: 'unavailable'}` at once and the
+app searches Apple Music instead; without the keys the answer is 503
+`{reason: 'not set up'}` and the same fallback happens. Answers are cached an
+hour. Locally stub `/api/v1/spotify/*` in Playwright.
+Searches need `TMDB_API_KEY`, `OMDB_API_KEY`, `BGG_API_TOKEN`, `DATATHISTLE_TOKEN` (plus `DATATHISTLE_REFRESH_TOKEN`), `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` in the
 environment.
 
 `www/index.html` has `<base href="/">`: every asset URL in the page and in

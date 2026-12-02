@@ -1,4 +1,5 @@
 import { Category } from '../constants/Category';
+import { markWholeArtwork } from './artwork';
 import { typeFromId, typeLabel } from '../constants/Type';
 import { getSwrlerCached } from '../firebase/swrler';
 import { getAllMyLabels, getLabelsFor } from '../listeners/labels';
@@ -135,6 +136,7 @@ function tile(entry, stateController) {
     const poster = document.createElement('img');
     poster.className = 'stripPoster';
     poster.alt = '';
+    markWholeArtwork(poster, swrl);
     poster.src = swrl.details.imageUrl || 'img/NoPoster.jpg';
     poster.addEventListener('error', () => { poster.src = 'img/NoPoster.jpg'; }, { once: true });
     const name = document.createElement('span');

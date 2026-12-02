@@ -262,6 +262,8 @@ jobs:
           BGG_API_TOKEN: ${{ secrets.BGG_API_TOKEN }}
           DATATHISTLE_TOKEN: ${{ secrets.DATATHISTLE_TOKEN }}
           DATATHISTLE_REFRESH_TOKEN: ${{ secrets.DATATHISTLE_REFRESH_TOKEN }}
+          SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
+          SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
           PUSHOVER_TOKEN: ${{ secrets.PUSHOVER_TOKEN }}
           PUSHOVER_USER: ${{ secrets.PUSHOVER_USER }}
         run: |
@@ -325,6 +327,8 @@ jobs:
             done
           }
           seed_datathistle
+          sync SPOTIFY_CLIENT_ID "$SERVICE_NAME-spotify-client-id"
+          sync SPOTIFY_CLIENT_SECRET "$SERVICE_NAME-spotify-client-secret"
           sync PUSHOVER_TOKEN PUSHOVER_TOKEN
           sync PUSHOVER_USER PUSHOVER_USER
 
