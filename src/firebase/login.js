@@ -119,6 +119,8 @@ function logout() {
     /** @type {HTMLInputElement} */
     const openSidebarMenuElement = document.querySelector("#openSidebarMenu");
     openSidebarMenuElement.checked = false;
+    // and its dimmed backdrop, or the page stays grey behind a closed menu
+    document.getElementById('fade').classList.add('hidden');
     handleLogout();
 }
 
