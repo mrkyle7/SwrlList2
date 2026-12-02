@@ -15,12 +15,26 @@ import { showToasterMessage } from './toaster';
  *   reloads (at a quiet moment: never over typing or an open sheet), and the
  *   reload comes back to the same screen (the address is kept). Ignored, it
  *   asks again at most every 10 minutes.
+ * - Coming back to the app after RESUME_AFTER_MS away, with a newer build
+ *   ready: it switches then, as a fresh start would (an installed app is
+ *   usually resumed, not started, so "next start" could be days away). The
+ *   address is kept and the first screen comes from what the device has, so
+ *   it opens where it was; never over typing or an open sheet.
+ * - Settings → App version: `latestVersion` says whether a newer build is
+ *   out, and `refreshApp` (the Refresh button) switches to it now, or just
+ *   reloads. Pressed again for a build that would not come (a cache in the
+ *   way), it clears this app's caches and service worker first.
  */
 
 const CHECK_EVERY_MS = 15 * 60 * 1000;
 const FIRST_CHECK_MS = 10 * 1000;
 const ASK_AGAIN_MS = 10 * 60 * 1000;
 const TRIED_KEY = 'swrlReloadedFor';
+/** Away at least this long, a ready newer build is switched to on coming back. */
+const RESUME_AFTER_MS = 15 * 60 * 1000;
+
+/** When the app was last hidden (0 while showing). */
+let hiddenAt = 0;
 
 /** @type {string | undefined} a newer build is downloading or ready, for next start */
 let prepared;
@@ -127,26 +141,111 @@ async function newWorkerReady() {
     });
 }
 
-async function check() {
-    if (!navigator.onLine) return;
+/**
+ * The build that is live now (dist/version.json, never cached), or undefined
+ * offline or when the server does not answer.
+ *
+ * @return {Promise<{version: string, notice?: import('../model/update').UpdateNotice} | undefined>}
+ */
+async function fetchLive() {
+    if (!navigator.onLine) return undefined;
     try {
         const response = await fetch('/version.json', { cache: 'no-store' });
-        if (!response.ok) return;
+        if (!response.ok) return undefined;
         const live = await response.json();
-        const action = updateAction(APP_VERSION, live);
-        if (action === 'none') return;
-        prepare(live.version);
-        if (action === 'ask') ask(live.version, live.notice.text);
+        return live && typeof live.version === 'string' ? live : undefined;
     } catch (error) {
-        // offline or the server is busy: try again later
+        return undefined; // offline or the server is busy: try again later
     }
 }
 
+/**
+ * @param {{resumed?: boolean}} [when] resumed: coming back after a while away
+ */
+async function check(when = {}) {
+    const live = await fetchLive();
+    if (!live) return;
+    const action = updateAction(APP_VERSION, live);
+    if (action === 'none') return;
+    prepare(live.version);
+    if (when.resumed && !busy() && triedFor() !== live.version) {
+        // back after a while: as good a moment as a fresh start, so switch now
+        try { sessionStorage.setItem(TRIED_KEY, live.version); } catch { /* switch anyway */ }
+        await newWorkerReady().catch(() => undefined);
+        window.location.reload();
+        return;
+    }
+    if (action === 'ask') ask(live.version, live.notice.text);
+}
+
+/**
+ * What Settings shows: the version running and the newest one.
+ *
+ * @return {Promise<{running: string, live?: string, newer: boolean}>}
+ */
+export async function latestVersion() {
+    const live = await fetchLive();
+    return { running: APP_VERSION, live: live ? live.version : undefined, newer: Boolean(live) && updateAction(APP_VERSION, live) !== 'none' };
+}
+
+/**
+ * Gets rid of this app's service worker and its caches, so the next load
+ * comes from the server: for a build that would not arrive any other way.
+ *
+ * @return {Promise<void>}
+ */
+async function clearAppCaches() {
+    try {
+        const keys = await caches.keys();
+        await Promise.all(keys.filter(key => key.startsWith('swrl-shell-')).map(key => caches.delete(key)));
+    } catch (error) {
+        // no caches here
+    }
+    try {
+        const registrations = navigator.serviceWorker ? await navigator.serviceWorker.getRegistrations() : [];
+        await Promise.all(registrations.map(registration => registration.unregister()));
+    } catch (error) {
+        // no service worker here
+    }
+}
+
+/**
+ * The Refresh button on Settings: switches to the newest build now if there
+ * is one (waiting for the service worker to have it), or just reloads. If this
+ * tab already reloaded for that build and still runs the old one, a cache is
+ * in the way: it is cleared first. The address is kept.
+ *
+ * @param {(status: string) => void} [say] words for the button while it works
+ * @return {Promise<void>}
+ */
+export async function refreshApp(say = () => {}) {
+    say('Checking…');
+    const live = await fetchLive();
+    const newer = Boolean(live) && updateAction(APP_VERSION, live) !== 'none';
+    if (newer && triedFor() === live.version) {
+        say('Clearing the old version…');
+        await clearAppCaches();
+    } else if (newer) {
+        say('Updating to ' + shortVersion(live.version) + '…');
+        try { sessionStorage.setItem(TRIED_KEY, live.version); } catch { /* reload anyway */ }
+        await newWorkerReady().catch(() => undefined);
+    } else {
+        say('Refreshing…');
+    }
+    window.location.reload();
+}
+
 export function startUpdateCheck() {
-    setTimeout(check, FIRST_CHECK_MS);
+    setTimeout(() => check(), FIRST_CHECK_MS);
     setInterval(() => { if (document.visibilityState === 'visible') check(); }, CHECK_EVERY_MS);
     document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') check();
+        if (document.visibilityState !== 'visible') {
+            hiddenAt = Date.now();
+            return;
+        }
+        const resumed = hiddenAt > 0 && Date.now() - hiddenAt >= RESUME_AFTER_MS;
+        hiddenAt = 0;
+        check({ resumed });
     });
-    window.addEventListener('online', check);
+    window.addEventListener('online', () => check());
 }

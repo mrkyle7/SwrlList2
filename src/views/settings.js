@@ -16,6 +16,8 @@ import { MusicSource, musicSourceFromId } from '../model/musicSource';
 import { QuickAddMode, quickAddFromId } from '../model/quickAdd';
 import deleteAccount from '../actions/deleteAccount';
 import { showToasterMessage } from '../components/toaster';
+import { latestVersion, refreshApp } from '../components/updateCheck';
+import { shortVersion } from '../model/update';
 
 export class Settings extends UIView {
     /**
@@ -55,6 +57,9 @@ const deleteConfirmButton = document.getElementById('deleteAccountConfirmButton'
 // @ts-ignore
 const deleteCancel = document.getElementById('deleteAccountCancel');
 const deleteConfirm = document.getElementById('deleteAccountConfirm');
+/** @type {HTMLButtonElement} */
+// @ts-ignore
+const refreshButton = document.getElementById('appRefresh');
 
 let bound = false;
 /** Bumped on every show/destroy so a late answer for an old visit is dropped. */
@@ -77,6 +82,7 @@ function showSettings(firestore, stateController) {
     if (!signedIn) return;
 
     hideConfirmation();
+    showAppVersion(thisVisit);
     // the default is read with my entries; wait so the radio is not shown wrongly
     setRadios(undefined);
     setLayoutRadios(undefined);
@@ -134,6 +140,10 @@ function bind(firestore, stateController) {
         if (!radio.checked) return;
         saveMusicSource(musicSourceFromId(radio.value), firestore);
     }));
+    refreshButton.addEventListener('click', () => {
+        refreshButton.disabled = true;
+        refreshApp(words => { refreshButton.textContent = words; });
+    });
     deleteStart.addEventListener('click', () => {
         deleteConfirm.classList.remove('hidden');
         deleteStart.classList.add('hidden');
@@ -151,6 +161,8 @@ function bind(firestore, stateController) {
  */
 function saveDefault(visibility, firestore) {
     const thisVisit = visit;
+    // disabled while saving, which drops the focus: put it back on the choice afterwards
+    const restoreFocus = keepFocus(radios);
     radios.forEach(radio => radio.disabled = true);
     setDefaultVisibility(visibility, firestore)
         .then(() => showToasterMessage(`Your swrls are now visible to: ${visibility.label}`))
@@ -164,6 +176,7 @@ function saveDefault(visibility, firestore) {
             radios.forEach(radio => radio.disabled = false);
             // the in-memory default only changes when everything was written
             setRadios(getDefaultVisibility());
+            restoreFocus();
         });
 }
 
@@ -176,6 +189,8 @@ function saveDefault(visibility, firestore) {
  */
 function saveLayout(layout, firestore) {
     const thisVisit = visit;
+    // disabled while saving, which drops the focus: put it back on the choice afterwards
+    const restoreFocus = keepFocus(layoutRadios);
     layoutRadios.forEach(radio => radio.disabled = true);
     setSwrlPageLayout(layout, firestore)
         .then(() => showToasterMessage(`Swrl pages now use the ${layout.label.toLowerCase()} layout`))
@@ -188,6 +203,7 @@ function saveLayout(layout, firestore) {
             if (visit !== thisVisit) return;
             layoutRadios.forEach(radio => radio.disabled = false);
             setLayoutRadios(getPageLayout());
+            restoreFocus();
         });
 }
 
@@ -200,6 +216,8 @@ function saveLayout(layout, firestore) {
  */
 function saveHomeLayout(layout, firestore) {
     const thisVisit = visit;
+    // disabled while saving, which drops the focus: put it back on the choice afterwards
+    const restoreFocus = keepFocus(homeRadios);
     homeRadios.forEach(radio => radio.disabled = true);
     setHomeLayout(layout, firestore)
         .then(() => showToasterMessage(`Home screen set to ${layout.label.toLowerCase()}`))
@@ -212,6 +230,7 @@ function saveHomeLayout(layout, firestore) {
             if (visit !== thisVisit) return;
             homeRadios.forEach(radio => radio.disabled = false);
             setHomeRadios(getHomeLayout());
+            restoreFocus();
         quickRadios.forEach(radio => radio.disabled = false);
         setQuickRadios(getQuickAdd());
         });
@@ -226,6 +245,8 @@ function saveHomeLayout(layout, firestore) {
  */
 function saveQuickAdd(mode, firestore) {
     const thisVisit = visit;
+    // disabled while saving, which drops the focus: put it back on the choice afterwards
+    const restoreFocus = keepFocus(quickRadios);
     quickRadios.forEach(radio => radio.disabled = true);
     setQuickAdd(mode, firestore)
         .then(() => showToasterMessage(`Search button: ${mode.label.toLowerCase()}`))
@@ -238,6 +259,7 @@ function saveQuickAdd(mode, firestore) {
             if (visit !== thisVisit) return;
             quickRadios.forEach(radio => radio.disabled = false);
             setQuickRadios(getQuickAdd());
+            restoreFocus();
         });
 }
 
@@ -250,6 +272,8 @@ function saveQuickAdd(mode, firestore) {
  */
 function saveMusicSource(source, firestore) {
     const thisVisit = visit;
+    // disabled while saving, which drops the focus: put it back on the choice afterwards
+    const restoreFocus = keepFocus(musicRadios);
     musicRadios.forEach(radio => radio.disabled = true);
     setMusicSource(source, firestore)
         .then(() => showToasterMessage(`Listen now searches ${source.label}`))
@@ -262,6 +286,7 @@ function saveMusicSource(source, firestore) {
             if (visit !== thisVisit) return;
             musicRadios.forEach(radio => radio.disabled = false);
             setMusicRadios(getMusicSource());
+            restoreFocus();
         });
 }
 
@@ -334,4 +359,49 @@ async function removeAccount(firestore, stateController) {
         hideConfirmation();
         showToasterMessage("Couldn't delete your account. Please try again.");
     }
+}
+
+/**
+ * When the focus is on one of a group's radios, a way to put it back on the
+ * chosen one once the group is enabled again (a disabled radio loses the
+ * focus, which leaves a keyboard user nowhere).
+ *
+ * @param {NodeListOf<HTMLInputElement>} group
+ * @return {() => void}
+ */
+function keepFocus(group) {
+    const had = [...group].includes(/** @type {HTMLInputElement} */ (document.activeElement));
+    return () => {
+        if (!had) return;
+        const chosen = [...group].find(radio => radio.checked) || group[0];
+        if (chosen) chosen.focus({ preventScroll: true });
+    };
+}
+
+/**
+ * The App version card: the version running, whether a newer one is out,
+ * and the Refresh button (filled when there is something to get).
+ *
+ * @param {number} thisVisit
+ */
+function showAppVersion(thisVisit) {
+    const now = document.getElementById('appVersionNow');
+    const status = document.getElementById('appVersionStatus');
+    now.textContent = shortVersion(APP_VERSION);
+    status.textContent = 'Checking for a newer version…';
+    refreshButton.disabled = false;
+    refreshButton.textContent = 'Refresh';
+    refreshButton.classList.remove('isReady');
+    latestVersion().then(({ live, newer }) => {
+        if (visit !== thisVisit) return;
+        if (!live) {
+            status.textContent = "Couldn't check for a newer version just now";
+        } else if (newer) {
+            status.textContent = `${shortVersion(live)} is ready. Refresh to get it`;
+            refreshButton.textContent = 'Update';
+            refreshButton.classList.add('isReady');
+        } else {
+            status.textContent = 'This is the newest version';
+        }
+    });
 }
