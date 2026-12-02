@@ -1,6 +1,7 @@
 import { Details } from './details';
 import { Link } from './link';
 import { spotifyUrl } from './musicSource';
+import { spotifyAlbumMusic, spotifyShowMusic } from './music';
 
 /**
  * Albums and podcasts from Spotify through server.js (/api/v1/spotify/*,
@@ -25,6 +26,10 @@ const NO_COVER = 'img/NoPoster.jpg';
  * @property {number} [tracks]
  * @property {string[]} [genres]
  * @property {string} [url]
+ * @property {string} [released]
+ * @property {string} [label]
+ * @property {number} [discs]
+ * @property {{n?: number, disc?: number, name: string, ms?: number, explicit?: boolean}[]} [trackList]
  */
 
 /**
@@ -36,6 +41,8 @@ const NO_COVER = 'img/NoPoster.jpg';
  * @property {string} [image]
  * @property {number} [episodes]
  * @property {string} [url]
+ * @property {boolean} [explicit]
+ * @property {{name: string, date?: string, ms?: number}[]} [episodeList]
  */
 
 /**
@@ -67,11 +74,13 @@ function spotifyLink(kind, id, url) {
  */
 export function spotifyAlbumDetails(album) {
     if (!album || !album.id || !album.name) return undefined;
-    return new Details(album.id, album.name, album.image || NO_COVER,
+    const details = new Details(album.id, album.name, album.image || NO_COVER,
         (album.artists || []).join(', ') || 'Unknown', undefined, album.year,
         genreNames(album.genres), [spotifyLink('album', album.id, album.url)],
         undefined, undefined, [], [], undefined, [], [], undefined,
         undefined, undefined, undefined, [], [], [], [], undefined, undefined, undefined);
+    details.music = spotifyAlbumMusic(album);
+    return details;
 }
 
 /**
@@ -82,11 +91,13 @@ export function spotifyAlbumDetails(album) {
  */
 export function spotifyShowDetails(show) {
     if (!show || !show.id || !show.name) return undefined;
-    return new Details(show.id, show.name, show.image || NO_COVER,
+    const details = new Details(show.id, show.name, show.image || NO_COVER,
         undefined, show.publisher, undefined,
         [], [spotifyLink('show', show.id, show.url)],
         undefined, show.description, [], [], undefined, [], [], undefined,
         undefined, undefined, undefined, [], [], [], [], undefined, undefined, undefined);
+    details.music = spotifyShowMusic(show);
+    return details;
 }
 
 /**

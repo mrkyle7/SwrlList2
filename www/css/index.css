@@ -7171,3 +7171,113 @@ body.musicSearch.musicNoted :is(#searchResults, #savedSearchesCard) {
     outline: 3px solid var(--swrl-blue-strong);
     outline-offset: 2px;
 }
+
+/* --- An album's tracks, a podcast's latest episodes (buildTrackList) ---------------------------- */
+.trackDisc {
+    margin: 12px 0 4px;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.trackList, .episodeList {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-radius: 14px;
+    background: #f4f5f7;
+    overflow: hidden;
+}
+
+.track {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 10px;
+    padding: 11px 14px;
+    border-top: 1px solid #e3e6ea;
+    font-size: 16px;
+}
+
+.track:first-child, .episode:first-child {
+    border-top: 0;
+}
+
+.track.hidden {
+    display: none;
+}
+
+.trackNo, .trackTime {
+    color: var(--text-muted);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+.trackNo {
+    text-align: right;
+}
+
+.trackName {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* "E": explicit, as music apps mark it */
+.trackExplicit {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 0 5px;
+    border-radius: 4px;
+    background: #d9dce1;
+    color: #333;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 18px;
+    text-decoration: none;
+    vertical-align: 1px;
+    cursor: help;
+}
+
+.trackShowAll {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 10px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 22px;
+    background: #fff;
+    box-shadow: inset 0 0 0 1.5px #c9ced6;
+    color: #222222;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.trackShowAll:hover {
+    background: #f3f5f7;
+}
+
+.trackShowAll:focus-visible {
+    outline: 3px solid var(--swrl-blue-strong);
+    outline-offset: 2px;
+}
+
+.episode {
+    display: grid;
+    gap: 2px;
+    padding: 12px 14px;
+    border-top: 1px solid #e3e6ea;
+}
+
+.episodeName {
+    font-size: 16px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.episodeWhen {
+    color: var(--text-muted);
+    font-size: 14px;
+}

@@ -28,7 +28,7 @@ import { drawTabs, markActiveTab } from '../components/pageTabs';
 import { makeImageZoomable } from '../components/imageViewer';
 import { largeImage } from '../model/imageSize';
 import {
-    avatar, buildCast, buildLinks, buildRatings, buildShowVenues, buildStory, element, pageBlock
+    avatar, buildCast, buildLinks, buildRatings, buildShowVenues, buildTrackList, buildStory, element, pageBlock
 } from '../components/swrlPageSections';
 import { FULL_PAGE } from '../constants/View';
 import { WATCH } from '../constants/Category';
@@ -628,6 +628,8 @@ function renderDetailSections(swrl, stateController) {
     if (story) detailsContainer.appendChild(story);
     const venues = buildShowVenues(details);
     if (venues) detailsContainer.appendChild(venues);
+    const tracks = buildTrackList(details);
+    if (tracks) detailsContainer.appendChild(tracks);
     const cast = buildCast(details, person => searchForPerson(person, stateController));
     if (cast) castContainer.appendChild(cast);
     const links = buildLinks(details);

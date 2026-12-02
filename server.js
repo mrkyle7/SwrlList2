@@ -152,7 +152,8 @@ function searchTerm(value) {
 
 // music: albums, and tracks (Apple's album search misses some albums that its track search finds: model/itunesAlbums.js)
 const ITUNES_SEARCH = { music: ['album', 'song'], podcast: ['podcast'] };
-const ITUNES_LOOKUP = ['song', 'podcast'];
+// song: an album's tracks; podcast; podcastEpisode: a podcast's latest episodes
+const ITUNES_LOOKUP = ['song', 'podcast', 'podcastEpisode'];
 
 app.get('/api/v1/itunes/search', function (req, res) {
   const term = searchTerm(req.query.term);
@@ -177,10 +178,12 @@ app.get('/api/v1/itunes/lookup', function (req, res) {
   if (!/^\d{1,15}$/.test(id) || !ITUNES_LOOKUP.includes(entity)) {
     return res.status(400).json({ error: 'Bad iTunes lookup' });
   }
+  // how many tracks or episodes: 1 to 200 (Apple's default is 50)
+  const limit = /^\d{1,3}$/.test(String(req.query.limit || '')) ? Math.min(200, Math.max(1, Number(req.query.limit))) : undefined;
   relay(res, {
     service: 'iTunes',
     host: 'itunes.apple.com',
-    path: '/lookup?id=' + id + '&entity=' + entity,
+    path: '/lookup?id=' + id + '&entity=' + entity + (limit ? '&limit=' + limit : ''),
     contentType: 'application/json'
   });
 });

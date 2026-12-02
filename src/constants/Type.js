@@ -130,10 +130,12 @@ export const typeLabel = (type) => type.displayName.charAt(0).toUpperCase() + ty
 
 /**
  * What a card calls a swrl: a place to eat says which kind ("Café", "Pub"),
- * everything else its type ("Film", "Board game").
+ * an album too ("Single", "EP", "Compilation"), everything else its type
+ * ("Film", "Board game").
  *
  * @param {Type} type
- * @param {{place?: {kind?: string}}} [details]
+ * @param {{place?: {kind?: string}, music?: {kind?: string}}} [details]
  * @return {string}
  */
-export const swrlKind = (type, details) => (details && details.place && details.place.kind) || typeLabel(type);
+export const swrlKind = (type, details) => (details && details.place && details.place.kind)
+    || (details && details.music && details.music.kind) || typeLabel(type);

@@ -86,6 +86,8 @@ export class Details {
         this.place = undefined;
         /** Only for theatre and shows (model/show.js). @type {import('./show').ShowInfo | undefined} */
         this.show = undefined;
+        /** Only for albums and podcasts (model/music.js). @type {import('./music').MusicInfo | undefined} */
+        this.music = undefined;
     }
 
     /**
@@ -102,6 +104,15 @@ export class Details {
                         if (field !== 'venues' && this.show[field] !== undefined && this.show[field] !== null) show[field] = this.show[field];
                     });
                     if (Object.keys(show).length > 0) json[key] = show;
+                }
+            } else if (key === 'music') {
+                // the track and episode lists are shown live on the page, not saved with the shared swrl
+                if (this.music) {
+                    const music = {};
+                    Object.keys(this.music).forEach(field => {
+                        if (field !== 'tracks' && field !== 'episodes' && this.music[field] !== undefined && this.music[field] !== null) music[field] = this.music[field];
+                    });
+                    if (Object.keys(music).length > 0) json[key] = music;
                 }
             } else if (key === 'place') {
                 // Firestore refuses undefined inside a map: keep only what is there
@@ -196,6 +207,7 @@ export class Details {
             json.playerCount, json.twoPlayerRecommendation, json.playingTime);
         if (json.place && typeof json.place === 'object') details.place = { ...json.place };
         if (json.show && typeof json.show === 'object') details.show = { ...json.show };
+        if (json.music && typeof json.music === 'object') details.music = { ...json.music };
         return details;
     }
 

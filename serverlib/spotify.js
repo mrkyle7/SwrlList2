@@ -94,6 +94,17 @@ function yearOf(release) {
 }
 
 /**
+ * A release date as precise as Spotify knows it: "2022-07-01", "2022-07" or "2022".
+ *
+ * @param {any} release
+ * @returns {string | undefined}
+ */
+function releasedOf(release) {
+  const match = /^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?$/.exec(String(release || ''));
+  return match ? [match[1], match[2], match[3]].filter(Boolean).join('-') : undefined;
+}
+
+/**
  * An album trimmed to what the app shows.
  *
  * @param {any} album
@@ -102,15 +113,31 @@ function yearOf(release) {
  */
 function slimAlbum(album, extra = {}) {
   if (!album || !cleanId(album.id) || !text(album.name)) return undefined;
+  // its tracks come with an album's own answer (not with search results)
+  const items = album.tracks && Array.isArray(album.tracks.items) ? album.tracks.items.filter(t => t && text(t.name)) : [];
+  const trackList = items.slice(0, 60).map(t => ({
+    n: typeof t.track_number === 'number' ? t.track_number : undefined,
+    disc: typeof t.disc_number === 'number' ? t.disc_number : undefined,
+    name: text(t.name),
+    ms: typeof t.duration_ms === 'number' ? t.duration_ms : undefined,
+    explicit: t.explicit === true ? true : undefined
+  }));
+  const copyrights = Array.isArray(album.copyrights) ? album.copyrights.filter(c => c && text(c.text)) : [];
+  const line = (copyrights.find(c => c.type === 'P') || copyrights[0] || {}).text;
   const slim = {
     id: album.id,
     name: text(album.name),
     artists: (Array.isArray(album.artists) ? album.artists : []).map(a => text(a && a.name)).filter(Boolean),
     image: bestImage(album.images),
     year: yearOf(album.release_date),
+    released: releasedOf(album.release_date),
     kind: text(album.album_type),
     tracks: typeof album.total_tracks === 'number' ? album.total_tracks : undefined,
     genres: Array.isArray(extra.genres) && extra.genres.length ? extra.genres.filter(text).slice(0, 5) : undefined,
+    // the label field is gone in Development Mode; the copyright lines name it
+    label: text(line) || text(album.label),
+    discs: trackList.length ? Math.max(...trackList.map(t => t.disc || 1)) : undefined,
+    trackList: trackList.length ? trackList : undefined,
     url: text(album.external_urls && album.external_urls.spotify) || `https://open.spotify.com/album/${album.id}`
   };
   return JSON.parse(JSON.stringify(slim)); // drop undefined
@@ -124,6 +151,13 @@ function slimAlbum(album, extra = {}) {
  */
 function slimShow(show) {
   if (!show || !cleanId(show.id) || !text(show.name)) return undefined;
+  // its latest episodes come with a show's own answer (not with search results)
+  const items = show.episodes && Array.isArray(show.episodes.items) ? show.episodes.items.filter(e => e && text(e.name)) : [];
+  const episodeList = items.slice(0, 10).map(e => ({
+    name: text(e.name),
+    date: releasedOf(e.release_date),
+    ms: typeof e.duration_ms === 'number' ? e.duration_ms : undefined
+  }));
   const slim = {
     id: show.id,
     name: text(show.name),
@@ -131,6 +165,8 @@ function slimShow(show) {
     description: text(show.description) ? text(show.description).slice(0, 1000) : undefined,
     image: bestImage(show.images),
     episodes: typeof show.total_episodes === 'number' ? show.total_episodes : undefined,
+    explicit: show.explicit === true ? true : undefined,
+    episodeList: episodeList.length ? episodeList : undefined,
     url: text(show.external_urls && show.external_urls.spotify) || `https://open.spotify.com/show/${show.id}`
   };
   return JSON.parse(JSON.stringify(slim));
@@ -292,6 +328,6 @@ async function call(path, token) {
 
 module.exports = {
   SEARCH_LIMIT, DEFAULT_MARKET, DEFAULT_COOLDOWN_S, QUOTA_COOLDOWN_S,
-  cleanId, searchPath, bestImage, yearOf, slimAlbum, slimShow, searchAnswer,
+  cleanId, searchPath, bestImage, yearOf, releasedOf, slimAlbum, slimShow, searchAnswer,
   TokenCache, Cooldown, fetchToken, call
 };

@@ -1,4 +1,5 @@
 import { runDates } from './show';
+import { musicFacts } from './music';
 import { Details } from './details';
 import { Link } from './link';
 
@@ -157,6 +158,9 @@ export function detailFacts(details) {
     add('Player count', details.playerCount);
     add('2 player recommendation', details.twoPlayerRecommendation);
     add('Playing time', details.playingTime);
+    if (details.music) {
+        musicFacts(details.music).forEach(fact => add(fact.label, fact.value));
+    }
     if (details.show) {
         add('Run', runDates(details.show.start, details.show.end));
         if (details.show.venueCount > 1) add('On at', `${details.show.venueCount} venues`);

@@ -10,6 +10,7 @@ import { albumsFromTracks, isExactAlbum } from '../model/itunesAlbums';
 import { getMusicSource } from '../model/musicChoice';
 import { APPLE, SPOTIFY, SPOTIFY_ALBUM_PREFIX, SPOTIFY_SHOW_PREFIX } from '../model/musicSource';
 import { detailsFromSearch, spotifyAlbumDetails, spotifyShowDetails } from '../model/spotifyMusic';
+import { appleAlbumMusic, applePodcastMusic } from '../model/music';
 
 /** Spotify's search shares a quota (Development Mode), so it starts at this many letters. */
 export const SPOTIFY_MIN_LETTERS = 3;
@@ -146,8 +147,7 @@ export class ListenSearch extends Search {
      * @return {Swrl}
      */
     albumSwrl(result) {
-        return new Swrl(ALBUM, LISTEN, 'ITUNESALBUM_' + result.collectionId,
-            new Details(result.collectionId,
+        const details = new Details(result.collectionId,
                 result.collectionName || 'No title',
                 getLargeImage(result) || 'img/NoPoster.jpg',
                 result.artistName || 'Unknown',
@@ -173,7 +173,10 @@ export class ListenSearch extends Search {
                 [],
                 undefined,
                 undefined,
-                undefined));
+                undefined);
+        // when it came out, what kind, how many tracks: on the card and the page at once
+        details.music = appleAlbumMusic(result);
+        return new Swrl(ALBUM, LISTEN, 'ITUNESALBUM_' + result.collectionId, details);
     }
 
     /**
@@ -188,7 +191,7 @@ export class ListenSearch extends Search {
                  * @return {Swrl}
                  */
                     function (result) {
-                        return new Swrl(PODCAST, LISTEN, 'ITUNESPODCAST_' + result.collectionId,
+                        const swrl = new Swrl(PODCAST, LISTEN, 'ITUNESPODCAST_' + result.collectionId,
                             new Details(result.collectionId,
                                 result.trackName || 'No title',
                                 getLargeImage(result) || 'img/NoPoster.jpg',
@@ -217,6 +220,9 @@ export class ListenSearch extends Search {
                                 undefined,
                                 undefined),
                             undefined);
+                        // how many episodes, the latest one, explicit or not
+                        swrl.details.music = applePodcastMusic(result);
+                        return swrl;
                     }));
     }
 }
