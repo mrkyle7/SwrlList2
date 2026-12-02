@@ -261,6 +261,7 @@ jobs:
           OMDB_API_KEY: ${{ secrets.OMDB_API_KEY }}
           BGG_API_TOKEN: ${{ secrets.BGG_API_TOKEN }}
           DATATHISTLE_TOKEN: ${{ secrets.DATATHISTLE_TOKEN }}
+          DATATHISTLE_REFRESH_TOKEN: ${{ secrets.DATATHISTLE_REFRESH_TOKEN }}
           PUSHOVER_TOKEN: ${{ secrets.PUSHOVER_TOKEN }}
           PUSHOVER_USER: ${{ secrets.PUSHOVER_USER }}
         run: |
@@ -292,7 +293,38 @@ jobs:
           sync TMDB_API_KEY "$SERVICE_NAME-tmdb-api-key"
           sync OMDB_API_KEY "$SERVICE_NAME-omdb-api-key"
           sync BGG_API_TOKEN "$SERVICE_NAME-bgg-api-token"
-          sync DATATHISTLE_TOKEN "$SERVICE_NAME-datathistle-token"
+          # Data Thistle: the server renews the token pair itself and stores
+          # each new pair in the secret (serverlib/datathistleAuth.js), so the
+          # GitHub secrets only seed it: written again only when they change
+          # (the stored "seed" is their hash), never over a pair the server
+          # has renewed since.
+          seed_datathistle() {
+            local secret="$SERVICE_NAME-datathistle-token"
+            if [ -z "$DATATHISTLE_TOKEN$DATATHISTLE_REFRESH_TOKEN" ]; then
+              echo "::warning::GitHub secrets DATATHISTLE_TOKEN and DATATHISTLE_REFRESH_TOKEN are not set; $secret keeps its current value."
+              return
+            fi
+            local seed current stored
+            seed=$(printf '%s\n%s' "$DATATHISTLE_TOKEN" "$DATATHISTLE_REFRESH_TOKEN" | sha256sum | cut -c1-16)
+            current=$(gcloud secrets versions access latest --secret="$secret" --project="$PROJECT_ID")
+            stored=$(printf '%s' "$current" | jq -r '.seed // empty' 2>/dev/null || true)
+            if [ "$stored" = "$seed" ]; then
+              echo "$secret already seeded from these GitHub secrets (the server may have renewed it since)"
+              return
+            fi
+            local version
+            version=$(jq -cn --arg a "$DATATHISTLE_TOKEN" --arg r "$DATATHISTLE_REFRESH_TOKEN" --arg s "$seed" \
+              '{access: $a, refresh: $r, seed: $s} | with_entries(select(.value != ""))' \
+              | gcloud secrets versions add "$secret" --project="$PROJECT_ID" --data-file=- --format='value(name.basename())')
+            echo "$secret seeded as version $version"
+            for old in $(gcloud secrets versions list "$secret" --project="$PROJECT_ID" \
+              --filter="state!=DESTROYED" --format='value(name.basename())'); do
+              if [ "$old" != "1" ] && [ "$old" != "$version" ]; then
+                gcloud secrets versions destroy "$old" --secret="$secret" --project="$PROJECT_ID" --quiet
+              fi
+            done
+          }
+          seed_datathistle
           sync PUSHOVER_TOKEN PUSHOVER_TOKEN
           sync PUSHOVER_USER PUSHOVER_USER
 

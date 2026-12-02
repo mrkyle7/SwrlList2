@@ -6,6 +6,7 @@ const path = require('path');
 const querystring = require('querystring');
 const places = require('./serverlib/places');
 const datathistle = require('./serverlib/datathistle');
+const datathistleAuth = require('./serverlib/datathistleAuth');
 
 const app = express();
 // Built by `npm run build` (webpack): www/ plus bundle.<hash>.js.
@@ -254,6 +255,22 @@ app.get('/api/v1/eat/place', function (req, res) {
 // month is logged after each call.
 const goCaps = new places.DailyCaps(datathistle.DAILY_CAPS);
 
+// The access token expires (about 30 days) and is renewed with the refresh
+// token, which is replaced each time; the latest pair is kept in Secret Manager
+// (DATATHISTLE_SECRET_ID) so every instance and restart has it. See
+// serverlib/datathistleAuth.js.
+const secretId = process.env.DATATHISTLE_SECRET_ID;
+const tokenStore = secretId ? datathistleAuth.secretStore(secretId, places.serviceAccount) : undefined;
+const goTokens = new datathistleAuth.TokenKeeper({
+  initial: process.env.DATATHISTLE_TOKEN,
+  refreshToken: credential('DATATHISTLE_REFRESH_TOKEN'),
+  readLatest: tokenStore && tokenStore.readLatest,
+  save: tokenStore && tokenStore.save,
+  refresh: datathistleAuth.refreshCall
+});
+// any request may renew a token that is nearly due, in the background
+app.use((req, res, next) => { goTokens.checkSoon(); next(); });
+
 /**
  * @param {import('express').Response} res
  * @param {string} cacheKey
@@ -268,8 +285,7 @@ async function relayGo(res, cacheKey, kind, path, shape, label) {
     res.setHeader('Cache-Control', 'public, max-age=3600');
     return res.type('application/json').send(cached.body);
   }
-  const token = credential('DATATHISTLE_TOKEN');
-  if (!token) {
+  if (!goTokens.configured()) {
     return res.status(503).json({ error: 'Theatre and shows are not set up yet (DATATHISTLE_TOKEN)' });
   }
   if (!goCaps.take(kind)) {
@@ -277,7 +293,16 @@ async function relayGo(res, cacheKey, kind, path, shape, label) {
     return res.status(503).json({ error: 'Theatre and shows are busy today. Try again tomorrow.' });
   }
   try {
-    const answer = await datathistle.call(path, token);
+    const token = await goTokens.accessToken();
+    if (!token) {
+      return res.status(503).json({ error: 'Theatre and shows are not available right now' });
+    }
+    let answer = await datathistle.call(path, token);
+    if (answer.status === 401) {
+      // expired or revoked: renew once and try again
+      const renewed = await goTokens.refused(token);
+      if (renewed) answer = await datathistle.call(path, renewed);
+    }
     if (answer.remaining !== undefined) console.log(`Data Thistle: ${answer.remaining} requests left this month (${label})`);
     if (answer.status === 200 && answer.json) {
       const body = JSON.stringify(shape(answer.json));

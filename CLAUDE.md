@@ -153,7 +153,8 @@ counts are written by Cloud Functions. Details in the `swrl-firebase` skill.
   `serverlib/datathistle.js`, and never save venue addresses, which its terms
   allow only live), which holds
   `TMDB_API_KEY`, `OMDB_API_KEY`, `BGG_API_TOKEN` and `DATATHISTLE_TOKEN`
-  (from Secret Manager).
+  (from Secret Manager; Data Thistle's token pair is renewed by the server and
+  written back to its secret, `serverlib/datathistleAuth.js`).
   BoardGameGeek is paused (`BGG_PAUSED` in `server.js`, instant 503) until
   BGG issues the key; flip it to `false` then.
   Never put an API key in `src/`; local runs need them as environment

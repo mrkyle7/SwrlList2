@@ -42,10 +42,24 @@ the runtime account `roles/serviceusage.serviceUsageConsumer`. The Dockerfile
 copies `serverlib/` next to `server.js`. Locally there is no metadata server:
 stub `/api/v1/eat/*` in Playwright.
 `/api/v1/go/search` and `/api/v1/go/event` (Go: theatre and shows) call the
-**Data Thistle Publishing API** (`serverlib/datathistle.js`) with the JWT in
-`DATATHISTLE_TOKEN` (GitHub secret → Secret Manager
-`swrl-list-datathistle-token`, created by terraform's `secrets` list and filled
-by the deploy's `sync`). The free plan is 1,000 requests a month:
+**Data Thistle Publishing API** (`serverlib/datathistle.js`) with an access
+token kept fresh by `serverlib/datathistleAuth.js` (tested in
+`test/datathistleAuth.test.js`). Access tokens last about 30 days and refresh
+tokens about 60; POST `auth.datathistle.com/v1/refresh` (the refresh token as
+the Bearer) answers with a new access token and a new refresh token, so the
+latest pair lives in the Secret Manager secret `swrl-list-datathistle-token`
+as JSON `{access, refresh, seed}` (`DATATHISTLE_SECRET_ID` on Cloud Run;
+terraform gives the runtime account `secretVersionManager` on that secret
+only). The server renews a week before expiry, checked on every request in
+the background, and once more on a 401; it reads the secret first in case
+another instance already renewed, adds the new pair as a version and destroys
+the one it replaces. The deploy's `seed_datathistle` writes the pair from the
+GitHub secrets `DATATHISTLE_TOKEN` and `DATATHISTLE_REFRESH_TOKEN` only when
+they change (`seed` is a hash of them), never over a renewed pair. If the
+chain breaks (no request for ~60 days, or a refused refresh), the log says so:
+get a new pair from `/v1/authenticate`, update both GitHub secrets, and deploy.
+Locally set `DATATHISTLE_TOKEN` (and `DATATHISTLE_REFRESH_TOKEN` to try
+renewing; kept in memory only). The free plan is 1,000 requests a month:
 `DAILY_CAPS` (22 searches and 8 event pages a day per instance), answers
 cached 6 hours (the terms allow 24 at most), the remaining quota logged from
 `X-RateLimit-Remaining`. Without the token both answer 503 "not set up yet".
@@ -53,7 +67,7 @@ Locally stub `/api/v1/go/*` in Playwright (fixtures: run `searchAnswer` /
 `slimEvent` over a saved `/events` answer).
 (`/api/v1/geek/*` is paused, answering 503 at once, while `BGG_PAUSED` is
 true in `server.js`: we are waiting for BGG to issue the key.)
-Searches need `TMDB_API_KEY`, `OMDB_API_KEY`, `BGG_API_TOKEN` and `DATATHISTLE_TOKEN` in the
+Searches need `TMDB_API_KEY`, `OMDB_API_KEY`, `BGG_API_TOKEN` and `DATATHISTLE_TOKEN` (plus `DATATHISTLE_REFRESH_TOKEN`) in the
 environment.
 
 `www/index.html` has `<base href="/">`: every asset URL in the page and in
