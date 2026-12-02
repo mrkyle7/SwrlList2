@@ -84,6 +84,8 @@ export class Details {
         this.playingTime = playingTime;
         /** Only for places to eat. @type {PlaceInfo | undefined} */
         this.place = undefined;
+        /** Only for theatre and shows (model/show.js). @type {import('./show').ShowInfo | undefined} */
+        this.show = undefined;
     }
 
     /**
@@ -92,7 +94,16 @@ export class Details {
     toJSON() {
         const json = {};
         Object.keys(this).forEach(key => {
-            if (key === 'place') {
+            if (key === 'show') {
+                // venue addresses and positions are shown live, never saved (Data Thistle's terms)
+                if (this.show) {
+                    const show = {};
+                    Object.keys(this.show).forEach(field => {
+                        if (field !== 'venues' && this.show[field] !== undefined && this.show[field] !== null) show[field] = this.show[field];
+                    });
+                    if (Object.keys(show).length > 0) json[key] = show;
+                }
+            } else if (key === 'place') {
                 // Firestore refuses undefined inside a map: keep only what is there
                 if (this.place) {
                     const place = {};
@@ -184,6 +195,7 @@ export class Details {
             json.designers || [], json.platforms || [], json.publishers || [],
             json.playerCount, json.twoPlayerRecommendation, json.playingTime);
         if (json.place && typeof json.place === 'object') details.place = { ...json.place };
+        if (json.show && typeof json.show === 'object') details.show = { ...json.show };
         return details;
     }
 

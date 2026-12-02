@@ -159,6 +159,18 @@ function metadata(path) {
 async function authHeaders() {
   const key = process.env.GOOGLE_PLACES_API_KEY;
   if (key && key !== 'not-set') return { 'X-Goog-Api-Key': key };
+  const { token, project } = await serviceAccount();
+  return { 'Authorization': `Bearer ${token}`, 'X-Goog-User-Project': project };
+}
+
+/**
+ * The Cloud Run service account's token and the project, from the metadata
+ * server (renewed a minute before the token expires). Also used for Secret
+ * Manager (serverlib/datathistleAuth.js).
+ *
+ * @returns {Promise<{token: string, project: string}>}
+ */
+async function serviceAccount() {
   if (!metadataToken || metadataToken.expires < Date.now() + 60000) {
     const [token, project] = await Promise.all([
       metadata('/computeMetadata/v1/instance/service-accounts/default/token'),
@@ -167,7 +179,7 @@ async function authHeaders() {
     const parsed = JSON.parse(token);
     metadataToken = { token: parsed.access_token, expires: Date.now() + parsed.expires_in * 1000, project: project.trim() };
   }
-  return { 'Authorization': `Bearer ${metadataToken.token}`, 'X-Goog-User-Project': metadataToken.project };
+  return { token: metadataToken.token, project: metadataToken.project };
 }
 
 /**
@@ -235,4 +247,4 @@ async function placeDetails(id, caps) {
   return details;
 }
 
-module.exports = { cleanPlace, parseNear, searchBody, cleanPlaceId, DailyCaps, DAILY_CAPS, searchPlaces, placeDetails, SEARCH_FIELDS, DETAIL_FIELDS, BASE_DETAIL_FIELDS, NEAR_RADIUS_M };
+module.exports = { serviceAccount, cleanPlace, parseNear, searchBody, cleanPlaceId, DailyCaps, DAILY_CAPS, searchPlaces, placeDetails, SEARCH_FIELDS, DETAIL_FIELDS, BASE_DETAIL_FIELDS, NEAR_RADIUS_M };

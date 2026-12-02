@@ -47,9 +47,10 @@ the change:
 | An on/off action | A pair of buttons, one shown: off is an outline icon, on is filled or pink (`.swrlLoved`/`.swrlNotLoved`, ...) with "Tap to undo" in its label | `#swrlButtons`, `#swrlPageButtons` |
 | Actions on the swrl page | Two big actions (On your list, Swrl to a friend), then an equal grid of toggles that stacks icon over label on phones; pills in the header on desktop | `.pageActions`, `.pageToggles` |
 | Choosing filters or options | A bottom sheet on phones, a centred dialog on desktop, with chips, "Clear all" and one filled "Show results"; Esc and a click outside close it | `#filters`, `#pickSheet` |
-| Getting around | Phones: header with back arrow, menu on home, tabs; with the Cards home layout also a bottom bar (Home and the five categories, marks where you are; search is the round button above it) on home and the category lists. Desktop: the sidebar (always there, marks where you are), tabs and the toolbar on one line under the title | `components/desktopSidebar.js`, `components/phoneNav.js` |
+| Getting around | Phones: header with back arrow, menu on home, tabs; with the Cards home layout also a bottom bar (Home and the six categories, marks where you are; search is the round button above it) on home and the category lists. Desktop: the sidebar (always there, marks where you are), tabs and the toolbar on one line under the title | `components/desktopSidebar.js`, `components/phoneNav.js` |
 | The search button (phones and tablets) | A round pink button with the white swrl logo (Search everything keeps the magnifier in the menu) bottom right on home and the category lists, above the bottom bar when it shows. Settings → "The search button": a menu of labelled round category buttons (and Search everything) stacked above it on a dimmed page (the default since 3.29.0); straight to Search everything; or a swirl (hold, slide to a category on an arc, let go; let go on the button for everything; a tap leaves it open; Enter opens it with the first category focused, Esc closes). Lands on that category's search with the cursor in the box | `components/quickAdd.js`, `model/quickAdd.js` |
 | Changing a swrl's genres for myself | On the swrl page, a dashed "Edit genres" ("Edit cuisines" on Eat) chip after the genre chips, once it is on one of my lists; it opens a sheet (dialog on desktop) of removable chips, a text box with suggestions from my own genres in that category, and Save. Stored on my list entry, so it changes my filters and cards only. The filter sheet calls them "Cuisine" on Eat | `components/genreEditor.js`, `model/myGenres.js` |
+| Where a show is on (Go) | On the swrl page, a "Where and when" block after the story: one grey rounded card per venue (name and town bold, address and postcode, then dates · performances · from £x in muted text), with a filled red "Book tickets" pill and an outlined "Map" pill, 44px, in one row; "This run has ended" once it has. Loaded live with the page, never saved | `buildShowVenues` in `components/swrlPageSections.js`, `.showVenue*` |
 | Supporting the app | "Buy me a coffee": a pill in Buy Me a Coffee's own yellow `#FFDD00` with their cup logo (`img/bmc-logo.svg`) and dark `#0D0C22` text, on a line of its own above Privacy and Support at the foot of the phone menu and the desktop sidebar; opens buymeacoffee.com/mrkyle7 in a new tab | `.coffeeLink` |
 | Small facts on a coloured tile | White pills with 13px bold dark text (`.sectionPill`): readable on every category colour, purple included | phone Cards home |
 | A coloured bar with text | `setHeaderColour(colour)` picks white or dark text and icons by contrast (`model/contrast.js`); never set the header's colour directly | `components/headerColour.js` |
@@ -75,17 +76,18 @@ the change:
   at 360px with the longest label in any category ("Start listening",
   "Mark as done", "Swrl to a friend").
 
-**Colour** (keep the palette: hot pink, the five category colours, the blue)
+**Colour** (keep the palette: hot pink, the six category colours, the blue)
 - Text and icons that carry meaning reach 4.5:1 (3:1 at 24px, or 19px bold).
 - Pink **text** on white, and pink behind white text, is `var(--swrl-pink-strong)`
   (`#d81b4f`, 5:1) or `#b3123f`, never `#FF2E63` (3.6:1). `#FF2E63` is for fills
   with large text (the header), the logo and accents. Muted text is
   `var(--text-muted)`; blue behind small white text is `var(--swrl-blue-strong)`.
-- On green, orange, light blue and Eat's teal `#2A9D8F`, text is dark (`#222222`,
-  4.8-8:1), as on the home tiles; white text on them fails (2.0-3.3:1). Teal
+- On green, orange, light blue, Eat's teal `#2A9D8F` and Go's red `#D9576B`, text is dark (`#222222`,
+  4.2-8:1), as on the home tiles; white text on them fails (2.0-3.3:1). Teal
   text on white is `#1f6f66` (6:1). On Listen's purple
   `#b042f4` neither passes at small sizes (white 4.3:1, dark 3.7:1): only large
   text (24px, or 19px bold) goes on purple; small text sits on white.
+  Go's own buttons with white text (Book tickets) use the deeper `#B83A4B` (5.6:1).
 - The inbox and sidebar count badges sit on blue `#4990e2`: white text there is
   3.3:1, so use the darker blue `#1769d6` or bold 14px+.
 - Never say something with colour alone: a state also has a word or a shape.
@@ -93,9 +95,10 @@ the change:
 **Wording**
 - Sentence case. A button is a verb and an object ("Add to your list",
   "Swrl to a friend", never a bare "Swrl").
-- The verb fits the category: watch, read, listen to, play, eat at (from
+- The verb fits the category: watch, read, listen to, play, eat at, see (from
   `model/categoryWords.js`, which owns every category word: "Booked" is Eat's
-  "in progress", "ate there", "Where should you eat?").
+  and Go's "in progress", "ate there", "saw it", "Where should you eat?",
+  "What should you see?").
 - Toasts say what happened in under 40 characters and name the swrl.
 - Words that work with a finger and a mouse: "Select", "Undo", "Remove", not
   "Tap to ..." in labels people see or hear on desktop.

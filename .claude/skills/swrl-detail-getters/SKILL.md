@@ -102,6 +102,7 @@ across types**. The pattern is `<SOURCE>_<source-id>` (built in `src/search/*`):
 - `ITUNESALBUM_<collectionId>`, `ITUNESPODCAST_<collectionId>` - iTunes
 - `GEEK<type.geekType>_<bggId>` - board games and video games (BGG)
 - `GPLACE_<googlePlaceId>` - places to eat (Google Places)
+- `DTEVENT_<dataThistleEventUuid>` - theatre and shows (Data Thistle)
 
 When two users save "the same thing", they must produce identical `swrlID`s:
 that is how their list entries point at the single shared `swrls` doc (details
@@ -123,6 +124,8 @@ and counts).
 | `search/playSearch.js` | BGG via `/api/v1/geek/*` | Boardgame + videogame combined; details fetched in one batched `thing` call. |
 | `search/eatSearch.js` | Google Places Text Search via `/api/v1/eat/search` | Restaurants, cafés, takeaways, pubs and bars by name or cuisine, near me (by distance) or in a town or city ("pizza in London"), from `components/eatWhere.js` (the "Near me / In [London]" row on the Eat search, remembered per device). **Not in Search everything**: each Google search costs. Search asks only for id, name, short address, location and types, so cards show a stock photo for the cuisine, or with no cuisine `img/place-placeholder.svg` (Eat's icon on teal, never a photo that could pass for the place). `model/restaurant.js` (tested) maps places to Details with a `place` object (kind, area, address, lat/lon, photo credit), cuisines (from `*_restaurant` types) as `genres`, and a Google Maps link. |
 | `detailGetters/googlePlaceGetter.js` | `/api/v1/eat/place` | One place by id when its page opens: the description (`placeDescription`: Google's editors' `editorialSummary`, which few places have, then Gemini's `generativeSummary` or `reviewSummary` with the "Summarized with Gemini" note shown as a Description fact, then a plain line such as "Pizza restaurant in Soho"; all three Google fields are one tier, the dearest, 1,000 free a month; if Google refuses the AI fields the server asks again without them) and one photo (`photo.uri`, from Place Photos with `skipHttpRedirect`, with its author, shown as a "Photo" fact as Google asks). Those replace the stock photo and are saved with the swrl. |
+| `search/goSearch.js` | Data Thistle `/v1/events` via `/api/v1/go/search` | Go (category 7, type SHOW 9): plays, musicals, comedy, dance, opera, panto, cabaret. By title (`name`, a substring) or, when the words are a kind of show ("musical", "comedy"), by tag; in a town or near me (the same `components/eatWhere.js` row as Eat); the next twelve months. Data Thistle's `tags` means all of them, so the server keeps only shows (`SHOW_TAGS`). At least 3 letters and a 900ms pause before searching, and **not in Search everything**: the free plan is 1,000 requests a month. `model/show.js` (tested) maps events to Details with a `show` object (kind from the tags, first venue and town, venue count, run start/end, photo credit), the other tags as genres, `img/show-placeholder.svg` when there is no picture, and Website / Book tickets links. The API has **no cast or actors**. |
+| `detailGetters/dataThistleEventGetter.js` | `/api/v1/go/event?id=` | One event when its page opens: the full description and every venue (address, postcode, dates, performances, booking link, lowest price) for "Where and when" (`buildShowVenues` in `components/swrlPageSections.js`). Venues are Data Thistle "Place Data", which its terms allow only as part of a live listing for a future event: `Details.toJSON` leaves `show.venues` out, so they are never saved, and the block says "This run has ended" once it has. |
 
 ## Adding a new Type
 
@@ -147,8 +150,8 @@ and counts).
 
 ## Adding a new Category
 
-Rare — the categories map onto a real-world "verb" (Watch/Read/Listen/Play/Eat).
-Eat (3.24.0) is the worked example. If you really need one:
+Rare — the categories map onto a real-world "verb" (Watch/Read/Listen/Play/Eat/Go).
+Eat (3.24.0) and Go (3.33.0) are the worked examples. If you really need one:
 
 1. Write a new `Search` subclass in `src/search/`.
 2. Add the `Category` in `src/constants/Category.js`.
@@ -180,9 +183,13 @@ client.
 
 ## Attribution
 
-TMDB, BoardGameGeek and Google Places require a visible credit wherever their data is shown
+TMDB, BoardGameGeek, Google Places and Data Thistle require a visible credit wherever their data is shown
 (Google's is in words, "Google Maps", an `Attribution` with no logo; a Google
-photo's author is credited on the swrl page).
+photo's author is credited on the swrl page. Data Thistle's terms ask for
+its logo (https://www.datathistle.com/logos/: hosted by us, `www/img/datathistle-logo.svg`,
+the navy one; never loaded from their servers), a link to datathistle.com,
+"Add or update an event", and "© <this year> Data Thistle": the `Attribution`'s
+`notice` can be a function for the year and `extraLinks` for the second link).
 `src/constants/Attribution.js` defines each one (logo, link, any required
 wording); a `Type` and a `Category` each take an optional `attribution`, and
 `components/attribution.js` renders it at the end of the list, at the end of

@@ -1,3 +1,4 @@
+import { runDates } from './show';
 import { Details } from './details';
 import { Link } from './link';
 
@@ -156,6 +157,11 @@ export function detailFacts(details) {
     add('Player count', details.playerCount);
     add('2 player recommendation', details.twoPlayerRecommendation);
     add('Playing time', details.playingTime);
+    if (details.show) {
+        add('Run', runDates(details.show.start, details.show.end));
+        if (details.show.venueCount > 1) add('On at', `${details.show.venueCount} venues`);
+        add('Photo', details.show.imageCredit);
+    }
     if (details.place) {
         add('Address', details.place.address);
         add('Opening hours', details.place.openingHours);
@@ -173,6 +179,11 @@ export function detailFacts(details) {
  * @return {string}
  */
 export function metaLine(details) {
+    if (details.show) {
+        // a show: where and when ("Shoreditch Balls, London · Until 10 Dec 2027")
+        return [[details.show.venue, details.show.town].filter(Boolean).join(', '), runDates(details.show.start, details.show.end)]
+            .filter(Boolean).join(' · ');
+    }
     const parts = [
         details.place && details.place.area,
         details.artist || details.author,
