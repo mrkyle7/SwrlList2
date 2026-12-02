@@ -86,6 +86,7 @@ function searchPath(search, now = new Date()) {
  * @returns {boolean}
  */
 function isShow(event) {
+  return true;
   const tags = [...(event.tags || []), ...((event.schedules || []).flatMap(s => s.tags || []))]
     .map(tag => String(tag).toLowerCase());
   return tags.some(tag => SHOW_TAGS.includes(tag));
