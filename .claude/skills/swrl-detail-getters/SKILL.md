@@ -185,10 +185,11 @@ client.
 
 TMDB, BoardGameGeek, Google Places and Data Thistle require a visible credit wherever their data is shown
 (Google's is in words, "Google Maps", an `Attribution` with no logo; a Google
-photo's author is credited on the swrl page. Data Thistle's is in words too,
-"Listings from Data Thistle", with a second link, "Add or update an event",
-from `Attribution`'s `extraLinks`; its terms ask for their logo, which they
-have not published, so swap it in when they send one).
+photo's author is credited on the swrl page. Data Thistle's terms ask for
+its logo (https://www.datathistle.com/logos/: hosted by us, `www/img/datathistle-logo.svg`,
+the navy one; never loaded from their servers), a link to datathistle.com,
+"Add or update an event", and "© <this year> Data Thistle": the `Attribution`'s
+`notice` can be a function for the year and `extraLinks` for the second link).
 `src/constants/Attribution.js` defines each one (logo, link, any required
 wording); a `Type` and a `Category` each take an optional `attribution`, and
 `components/attribution.js` renders it at the end of the list, at the end of

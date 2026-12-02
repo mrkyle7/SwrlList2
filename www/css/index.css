@@ -6590,7 +6590,9 @@ body.imageViewerOpen {
     outline-offset: 2px;
 }
 
-/* Data Thistle's second link, next to its credit */
-.attributionExtra {
-    margin-left: 16px;
+/* Data Thistle: the logo (never the page's biggest thing), then its other link on its own line */
+.attribution .attributionExtra {
+    display: flex;
+    justify-content: center;
+    margin: 0 auto;
 }
