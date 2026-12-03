@@ -111,6 +111,16 @@ the change:
   "Tap to ..." in labels people see or hear on desktop.
 - Plain words for ordinary people: no "entry", "status", "sync", "item".
 
+**Text boxes**
+- Every single-line text box is `type="search"` (except the login form's own
+  name, email and password), whatever it is for: labels, genres, town, friends.
+  Chrome on Android takes a lone `type="text"` box for a login username once the
+  site has logins, and shows its password bar (key, card, pin) over the
+  keyboard; `autocomplete="off"`, a search-like name and a second box in the
+  form did not stop it (tested on a phone, 3.39.3). The browser's own clear
+  "×" and search styling are hidden for all of them in `index.css`; give each
+  an `enterkeyhint` (`done` unless it searches).
+
 **Feedback and safety**
 - Every tap answers at once (the button flips before the write finishes) and
   says so in a toast.

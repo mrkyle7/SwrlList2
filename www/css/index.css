@@ -409,8 +409,17 @@ body {
     padding-right: 40px;
 }
 
-/* The browser's own clear control would sit beside ours. */
-.searchField input::-webkit-search-cancel-button {
+/* Every single-line text box is type="search" (except the login form's), so
+   Chrome on Android does not take a lone box for a login username and show
+   its password bar over the keyboard. The browser's own clear control and
+   search styling would sit beside ours, so they go everywhere. */
+input[type="search"] {
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration {
     -webkit-appearance: none;
     appearance: none;
 }
