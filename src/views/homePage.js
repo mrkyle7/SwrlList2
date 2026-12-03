@@ -13,6 +13,7 @@ import { Categories } from '../constants/Category';
 import { renderSwrl } from '../components/swrl';
 import { Collection } from '../constants/Collection';
 import { SEARCH } from '../constants/View';
+import { renderHomeStrips } from '../components/homeStrips';
 
 /** The desktop layout starts here (www/css/index.css uses the same width). */
 const desktop = window.matchMedia('(min-width: 1025px)');
@@ -72,10 +73,11 @@ function showsSwrled() {
 }
 
 /**
- * The parts of the home screen beyond the four tiles, shown on desktop and
- * on phones with the cards layout (the stylesheet hides them otherwise): a
- * greeting, how many swrls are on my list in each category, and the newest
- * swrls sent to me.
+ * The parts of the home screen beyond the tiles, shown on desktop and on
+ * phones with the cards layout (the stylesheet hides them otherwise): a
+ * greeting, how many swrls are on my list in each category, the newest
+ * swrls sent to me, and the rows at the foot (or, signed out, what Swrl
+ * List does).
  *
  * @param {StateController} stateController
  */
@@ -91,6 +93,7 @@ async function showExtras(stateController) {
         counts.forEach(count => { count.textContent = ''; });
         pills.forEach(pill => { pill.replaceChildren(); });
         swrled.classList.add('hidden');
+        showStrips(stateController, thisVisit);
         return;
     }
     await whenListEntriesReady();
@@ -122,6 +125,23 @@ async function showExtras(stateController) {
     } else {
         swrled.classList.add('hidden');
     }
+    showStrips(stateController, thisVisit);
+}
+
+/**
+ * The rows at the foot of the screen (components/homeStrips.js), where the
+ * extras show: desktop, and phones with the cards layout.
+ *
+ * @param {StateController} stateController
+ * @param {number} thisVisit
+ */
+function showStrips(stateController, thisVisit) {
+    const strips = document.getElementById('homeStrips');
+    if (!showsSwrled()) {
+        strips.classList.add('hidden');
+        return;
+    }
+    renderHomeStrips(strips, stateController, () => visit === thisVisit);
 }
 
 /**
