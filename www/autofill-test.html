@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Keyboard bar test</title>
+  <!-- Temporary: which way of marking up a text box stops Chrome on Android
+       showing its password bar (key, card, pin) over the keyboard. Remove once
+       the app's boxes are fixed. -->
+  <style>
+    :root { color-scheme: light; }
+    body { margin: 0; padding: 16px; background: #fff; color: #222; font: 16px/1.5 system-ui, sans-serif; }
+    h1 { font-size: 22px; margin: 0 0 8px; }
+    section { margin: 24px 0; padding-top: 16px; border-top: 1px solid #e3e6ea; }
+    h2 { font-size: 17px; margin: 0 0 4px; }
+    p { margin: 0 0 8px; color: #5f6368; }
+    input, .editable { box-sizing: border-box; width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid #b9bfc6; border-radius: 10px; font: inherit; color: #222; background: #fff; }
+    .editable:empty::before { content: attr(data-placeholder); color: #757575; }
+    form { margin: 0; }
+    form input + input { margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <h1>Keyboard bar test</h1>
+  <p>Tap into each box in turn. Note the numbers of the boxes where the bar with the key, card and pin icons shows above the keyboard.</p>
+
+  <section>
+    <h2>1. As the label box is now</h2>
+    <p>Alone in a form with autocomplete off on the form.</p>
+    <form autocomplete="off"><input type="text" placeholder="Label name"></form>
+  </section>
+
+  <section>
+    <h2>2. Autocomplete off on the box too</h2>
+    <form autocomplete="off"><input type="text" placeholder="Label name" autocomplete="off"></form>
+  </section>
+
+  <section>
+    <h2>3. A search box</h2>
+    <form autocomplete="off"><input type="search" placeholder="Label name" autocomplete="off"></form>
+  </section>
+
+  <section>
+    <h2>4. Named as a search</h2>
+    <form autocomplete="off"><input type="text" id="labelSearch" name="labelSearch" placeholder="Label name" autocomplete="off"></form>
+  </section>
+
+  <section>
+    <h2>5. An unknown autocomplete value</h2>
+    <form><input type="text" placeholder="Label name" autocomplete="swrl-label"></form>
+  </section>
+
+  <section>
+    <h2>6. Not alone: two boxes in one form</h2>
+    <form autocomplete="off"><input type="text" placeholder="Label name" autocomplete="off"><input type="text" placeholder="Second box" autocomplete="off"></form>
+  </section>
+
+  <section>
+    <h2>7. Not in a form</h2>
+    <p>Like the app's search box.</p>
+    <input type="text" placeholder="Search" autocomplete="off">
+  </section>
+
+  <section>
+    <h2>8. Not an input at all</h2>
+    <p>An editable text area browsers never autofill.</p>
+    <div class="editable" contenteditable="true" role="textbox" aria-label="Label name" data-placeholder="Label name"></div>
+  </section>
+</body>
+</html>
