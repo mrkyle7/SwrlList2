@@ -444,9 +444,14 @@
             <button id="deleteAccountStart" class="settingsDangerButton settingsDangerButtonQuiet" type="button">Delete my account…</button>
             <div id="deleteAccountConfirm" class="settingsConfirm hidden">
               <p class="settingsConfirmText">Are you sure? Your account and all of its data will be gone for good.</p>
-              <label id="deleteAccountPasswordField" class="loginField hidden">Your password
-                <input id="deleteAccountPassword" type="password" autocomplete="current-password">
-              </label>
+              <!-- its own form: a password box outside one makes Chrome treat every
+                   formless text box in the app (search, town) as a login username -->
+              <form id="deleteAccountPasswordField" class="hidden">
+                <input id="deleteAccountUsername" type="email" autocomplete="username" hidden>
+                <label class="loginField">Your password
+                  <input id="deleteAccountPassword" type="password" autocomplete="current-password">
+                </label>
+              </form>
               <div class="settingsConfirmButtons">
                 <button id="deleteAccountConfirmButton" class="settingsDangerButton" type="button">Yes, delete everything</button>
                 <button id="deleteAccountCancel" class="friendButton friendButtonQuiet" type="button">Cancel</button>

@@ -285,7 +285,10 @@ it's `undefined` until `setUpLogin` resolves.
   console (Authentication → Sign-in method); the emulator allows it already.
   Firebase keeps one account per email, so an email that joined with Google
   gets "already an account" on sign up and "use Log in with Google" on log in.
-  No email verification yet.
+  No email verification yet. Every password box sits inside its own `<form>`
+  (with a hidden `autocomplete="username"` box when there is no email box):
+  Chrome treats all inputs outside a form as one form, so a loose password box
+  made Android offer the saved password on the search and town boxes (3.39.2).
 - Google sign-in uses `signInWithPopup`. Redirect sign-in does not work off
   the `*.firebaseapp.com` domain (browsers partition the storage it needs).
 - A new host must be on the Firebase Auth authorised-domains list

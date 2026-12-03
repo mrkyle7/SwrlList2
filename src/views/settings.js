@@ -153,12 +153,23 @@ function bind(firestore, stateController) {
         // an email account confirms with its password (Firebase may ask for a recent sign-in)
         const askPassword = passwordOnly();
         deletePasswordField.classList.toggle('hidden', !askPassword);
+        // the account the password is for, so a password manager fills the right one
+        /** @type {HTMLInputElement} */ (document.getElementById('deleteAccountUsername')).value =
+            askPassword && swrlUser.email ? swrlUser.email : '';
         deletePassword.value = '';
         deleteConfirm.classList.remove('hidden');
         deleteStart.classList.add('hidden');
         if (askPassword) deletePassword.focus();
     });
     deleteCancel.addEventListener('click', hideConfirmation);
+    // Enter in the password box confirms, like the button (with the hidden
+    // username box beside it the form does not submit by itself)
+    deletePasswordField.addEventListener('submit', (e) => e.preventDefault());
+    deletePassword.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        if (!deleteConfirmButton.disabled) removeAccount(firestore, stateController);
+    });
     deleteConfirmButton.addEventListener('click', () => removeAccount(firestore, stateController));
 }
 
