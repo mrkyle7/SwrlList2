@@ -97,7 +97,7 @@ the change:
 - The inbox and sidebar count badges sit on blue `#4990e2`: white text there is
   3.3:1, so use the darker blue `#1769d6` or bold 14px+.
 - Never say something with colour alone: a state also has a word or a shape.
-- Spotify's artwork is never cropped, covered or altered, and its full logo comes with any of its data (3.35.0): its covers use `object-fit: contain` (`data-artwork="whole"`), never `cover`.
+- Spotify's artwork is never cropped, covered or altered, and its full logo comes with any of its data (3.35.0): its covers use `object-fit: contain` (`data-artwork="whole"`), never `cover`. They are square, so they get a square box the poster's width (cards: 56px, 92px detailed, top-aligned with the title), never a tall box with grey bars; in poster rows the box keeps the 2:3 space so titles line up, and the empty top third is clipped (3.39.5). Detailed cards space their parts with margins, not `row-gap`, so empty rows add no blank space.
 
 **Wording**
 - Sentence case. A button is a verb and an object ("Add to your list",
