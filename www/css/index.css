@@ -1240,37 +1240,59 @@ input[type="search"]::-webkit-search-decoration {
     color: var(--text-muted);
 }
 
+.friendRows {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 8px 4px 0;
+}
+
 .friendRow {
     display: flex;
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    margin: 4px 0;
-    padding: 4px;
-    border-radius: 2px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
+    gap: 8px;
+    padding: 8px 8px 8px 12px;
+    border: 1px solid #e3e6ea;
+    border-radius: 16px;
+    background: #fff;
 }
 
 .friendRowMain {
     display: flex;
     flex-direction: row;
     align-items: center;
+    gap: 12px;
     flex: 1 1 140px;
     min-width: 0;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-family: inherit;
+    text-align: left;
     cursor: pointer;
 }
 
-.friendRowMain .swrlerSmallImage {
-    width: 40px;
-    height: 40px;
-    flex: none;
-    object-fit: cover;
+.friendRowMain:focus-visible {
+    outline: 2px solid #4A90E2;
+    outline-offset: 4px;
+    border-radius: 12px;
+}
+
+.avatar.friendRowAvatar {
+    width: 44px;
+    height: 44px;
+    font-size: 16px;
 }
 
 .friendRowName {
-    margin-left: 4px;
     font-size: 16px;
+    font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2823,24 +2845,11 @@ button.pageActionPrimary:hover {
     margin-right: 208px;
 }
 
-/* Friends screen: what a friend and I have in common. */
+/* Friends screen: a person's name in a row */
 .friendRowText {
     display: flex;
     flex-direction: column;
     min-width: 0;
-    margin-left: 4px;
-}
-
-.friendRowText .friendRowName {
-    margin-left: 0;
-}
-
-.friendRowTaste {
-    color: #5f6368;
-    font-size: 13px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 /* "Can't decide?" above my list, and the picker sheet. */
@@ -7165,6 +7174,128 @@ body.musicSearch.musicNoted :is(#searchResults, #savedSearchesCard) {
 /* Spotify's full logo is 823x225: 28px high is about 102px wide (their minimum is 70px) */
 .attributionLogo[src$="spotify-logo.svg"] {
     height: 28px;
+}
+
+/* --- Friends screen (views/friends.js, components/friendsOverview.js) -----
+   Headings like home's rows; faces and rows of posters that scroll to the
+   screen's edges on phones; requests, search and the manage list as cards. */
+#friends .friendsHeading,
+#friends .friendsOverview .stripHead h3 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+#friends .friendsSection {
+    margin: 20px 0 24px;
+}
+
+#friends .friendsSection > .friendsHeading {
+    margin: 0 4px;
+}
+
+.friendsNudge {
+    margin: 16px 4px 8px;
+}
+
+.friendsOverview {
+    margin-top: 12px;
+}
+
+.friendsOverview.hidden {
+    display: none;
+}
+
+.friendsOverview .strip {
+    margin: 0 0 16px;
+}
+
+.friendsOverview .stripHead {
+    min-height: 44px;
+    padding: 0 4px;
+}
+
+.friendsOverview .stripRow {
+    margin: 0 -12px;
+    padding: 6px 16px 8px;
+    scroll-padding-inline: 16px;
+}
+
+@media only screen and (min-width: 1025px) {
+    .friendsOverview .stripRow {
+        margin: 0;
+        padding: 6px 4px 8px;
+        scroll-padding-inline: 4px;
+    }
+}
+
+/* the last face: a dashed circle with a plus that goes to the search */
+.friendsAddCircle {
+    box-sizing: border-box;
+    border: 2px dashed #c4c9d0;
+    background: #fff;
+    color: var(--swrl-pink-strong);
+}
+
+.friendsAddCircle svg {
+    width: 32px;
+    height: 32px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+}
+
+.friendsAddTile:hover .friendsAddCircle {
+    border-color: var(--swrl-pink-strong);
+}
+
+/* "Manage your friends": closed until wanted, so Remove is out of the way */
+.friendsManageSummary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    padding: 0 4px;
+    list-style: none;
+    cursor: pointer;
+    border-radius: 12px;
+}
+
+.friendsManageSummary::-webkit-details-marker {
+    display: none;
+}
+
+.friendsManageSummary:focus-visible {
+    outline: 2px solid #4A90E2;
+    outline-offset: 2px;
+}
+
+.friendsManageChevron {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: #5f6368;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 120ms ease;
+}
+
+.friendsManage[open] .friendsManageChevron {
+    transform: rotate(180deg);
+}
+
+#friends .friendsManage .friendsHeading {
+    font-size: 17px;
+    font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .friendsManageChevron {
+        transition: none;
+    }
 }
 
 /* --- After marking done what a friend recommended: reply to them (components/replySheet.js) --- */
