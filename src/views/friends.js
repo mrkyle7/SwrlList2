@@ -1,9 +1,6 @@
 import { collection, getDocs } from 'firebase/firestore';
 import { UIView } from './UIView';
 import { StateController } from './stateController';
-import { friendEntries } from '../firebase/friendEntries';
-import { getAllListEntries, whenListEntriesReady } from '../listeners/listEntries';
-import { tasteLine, tasteOverlap } from '../model/taste';
 import { Collection } from '../constants/Collection';
 import { swrlUser } from '../firebase/login';
 import { getSwrler } from '../firebase/swrler';
@@ -18,6 +15,8 @@ import acceptFriendRequest from '../actions/acceptFriendRequest';
 import declineFriendRequest from '../actions/declineFriendRequest';
 import cancelFriendRequest from '../actions/cancelFriendRequest';
 import removeFriend from '../actions/removeFriend';
+import { renderFriendsOverview } from '../components/friendsOverview';
+import { avatar } from '../components/swrlPageSections';
 
 export class Friends extends UIView {
     /**
@@ -55,6 +54,8 @@ let searchLoadFailed = false;
 let unsubscribe;
 /** Bumped on every show/destroy so late answers for an old visit are dropped. */
 let visit = 0;
+/** Bumped on every drawing of the overview, so only the latest one shows. */
+let overviewDrawing = 0;
 let searchBound = false;
 
 /**
@@ -74,7 +75,10 @@ function showFriends(firestore, stateController) {
 
     const loading = document.getElementById('friendsLoading');
     loading.classList.toggle('hidden', isFriendsReady());
-    const render = () => renderAll(firestore, stateController);
+    const render = () => {
+        renderAll(firestore, stateController);
+        renderOverview(stateController);
+    };
     unsubscribe = addFriendsChangeListener(render);
     render();
     whenFriendsReady().then(() => {
@@ -110,6 +114,30 @@ function destroyFriends() {
     if (unsubscribe) unsubscribe();
     unsubscribe = undefined;
     ['friendRequestsList', 'friendsList', 'friendSearchResults', 'friendSentList'].forEach(clear);
+    const overview = document.getElementById('friendsOverview');
+    overview.replaceChildren();
+    overview.dataset.shown = '';
+    overview.classList.add('hidden');
+}
+
+/**
+ * Faces and rows of what friends are up to (components/friendsOverview.js).
+ *
+ * @param {StateController} stateController
+ */
+function renderOverview(stateController) {
+    if (!swrlUser) return;
+    const thisVisit = visit;
+    const thisDrawing = ++overviewDrawing;
+    renderFriendsOverview(document.getElementById('friendsOverview'), stateController,
+        () => visit === thisVisit && overviewDrawing === thisDrawing, goToSearch);
+}
+
+/** The "Add a friend" tile: the search box, in view and ready to type in. */
+function goToSearch() {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById('friendAddSection').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    searchInput.focus({ preventScroll: true });
 }
 
 /**
@@ -158,35 +186,13 @@ function renderFriends(firestore, stateController) {
         .map(friend => ({ uid: friend.uid, name: displayName(friend.uid, firestore, stateController) }))
         .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
     document.getElementById('friendsEmpty').classList.toggle('hidden', friends.length > 0 || !isFriendsReady());
+    document.getElementById('friendsManage').classList.toggle('hidden', friends.length === 0);
     friends.forEach(friend => {
         const { row, actions } = makeRow(friend.uid, firestore, stateController);
         actions.appendChild(button('Remove', 'friendButton friendButtonQuiet', () => removeFriend(friend.uid, firestore),
             'Could not remove the friend', `Remove ${friend.name} from your friends?`));
         list.appendChild(row);
-        showTaste(row, friend.uid, firestore);
     });
-}
-
-/**
- * Adds "You both loved 4 things" under a friend's name, once their entries
- * have loaded. Nothing in common yet: nothing is added.
- *
- * @param {HTMLElement} row
- * @param {string} uid
- * @param {import('firebase/firestore').Firestore} firestore
- */
-function showTaste(row, uid, firestore) {
-    whenListEntriesReady()
-        .then(() => friendEntries(uid, firestore))
-        .then(theirs => {
-            const line = tasteLine(tasteOverlap(getAllListEntries(), theirs));
-            if (!line || !row.isConnected) return;
-            const taste = document.createElement('span');
-            taste.className = 'friendRowTaste';
-            taste.textContent = line;
-            row.querySelector('.friendRowText').appendChild(taste);
-        })
-        .catch(error => console.error(error));
 }
 
 /**
@@ -254,14 +260,15 @@ function makeRow(uid, firestore, stateController) {
     // @ts-ignore
     const row = rowTemplate.content.cloneNode(true).querySelector('.friendRow');
     const profile = profiles[uid];
-    /** @type {HTMLImageElement} */
-    const image = row.querySelector('.friendRowImage');
-    if (profile && profile.photoURL) image.src = profile.photoURL;
-    image.addEventListener('error', () => { image.src = 'img/emoji_people-24px.svg'; });
+    const name = displayName(uid, firestore, stateController);
+    /** @type {HTMLElement} */
+    const main = row.querySelector('.friendRowMain');
+    main.prepend(avatar(name === '…' ? '' : name, profile && profile.photoURL, 'friendRowAvatar'));
     /** @type {HTMLElement} */
     const nameElement = row.querySelector('.friendRowName');
-    nameElement.innerText = displayName(uid, firestore, stateController);
-    row.querySelector('.friendRowMain').addEventListener('click', (e) => {
+    nameElement.innerText = name;
+    main.setAttribute('aria-label', `${name}: see their list`);
+    main.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
         openSwrler(uid, firestore, stateController);

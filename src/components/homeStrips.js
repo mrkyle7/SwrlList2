@@ -89,27 +89,38 @@ async function matchTiles(tastes, stateController) {
     })))).filter(person => person.swrler && person.swrler.displayName);
     if (people.length === 0) return undefined;
     const { section, row } = stripFrame('Your best matches');
-    people.forEach(({ match, swrler }) => {
-        const tile = document.createElement('button');
-        tile.type = 'button';
-        tile.className = 'stripTile stripPerson';
-        const name = document.createElement('span');
-        name.className = 'stripTitle';
-        // textContent: names come from other people
-        name.textContent = swrler.displayName;
-        const why = document.createElement('span');
-        why.className = 'stripCaption';
-        why.textContent = tasteLine(match.overlap);
-        tile.append(avatar(swrler.displayName, swrler.photoURL, 'avatarStrip'), name, why);
-        tile.setAttribute('aria-label', `${swrler.displayName}. ${why.textContent}`);
-        tile.addEventListener('click', () => {
-            const state = new State(stateController.swrlerLaterView);
-            state.swrler = swrler;
-            stateController.changeState(state);
-        });
-        row.appendChild(tile);
-    });
+    people.forEach(({ match, swrler }) => row.appendChild(personTile(swrler, tasteLine(match.overlap), stateController)));
     return section;
+}
+
+/**
+ * A friend as a round face over their name and a line about them; it opens
+ * their list.
+ *
+ * @param {import('firebase/auth').User} swrler a swrler's profile (typed as State.swrler is)
+ * @param {string} caption
+ * @param {import('../views/stateController').StateController} stateController
+ * @return {HTMLButtonElement}
+ */
+export function personTile(swrler, caption, stateController) {
+    const tile = document.createElement('button');
+    tile.type = 'button';
+    tile.className = 'stripTile stripPerson';
+    const name = document.createElement('span');
+    name.className = 'stripTitle';
+    // textContent: names come from other people
+    name.textContent = swrler.displayName;
+    const why = document.createElement('span');
+    why.className = 'stripCaption';
+    why.textContent = caption;
+    tile.append(avatar(swrler.displayName, swrler.photoURL, 'avatarStrip'), name, why);
+    tile.setAttribute('aria-label', caption ? `${swrler.displayName}. ${caption}` : swrler.displayName);
+    tile.addEventListener('click', () => {
+        const state = new State(stateController.swrlerLaterView);
+        state.swrler = swrler;
+        stateController.changeState(state);
+    });
+    return tile;
 }
 
 /**
@@ -173,7 +184,7 @@ function showcase() {
  * @param {string} title
  * @return {{section: HTMLElement, row: HTMLElement}}
  */
-function stripFrame(title) {
+export function stripFrame(title) {
     const section = document.createElement('section');
     section.className = 'strip';
     const head = document.createElement('div');

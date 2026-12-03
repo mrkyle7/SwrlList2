@@ -58,7 +58,7 @@ layout applies). Check signed in, signed out (anonymous) and as a friend.
 | Marking a swrl done that a friend recommended: the reply popup | `components/replySheet.js`, `model/replyPrompt.js`, `components/buttons.js` (`addDoneButton`) | every Done button goes through `addDoneButton`: list cards, search, strips, the inbox card and its More row, the swrl page; once per recommendation on this device; one box per sender, three at most, newest first |
 | Discover: "Friends' recent activity" captions (and the strips' 12px inset, `scroll-padding-inline`) | `model/activity.js` (`activityCaption`), `components/categoryStrips.js` | |
 | Discover: taste matches | `model/taste.js` | |
-| Friends screen | `views/friends.js` | |
+| Friends screen: requests, Your friends (faces by taste + Add a friend), Swrled to you, Loved by friends with your taste, Friends' recent activity, search, requests sent, Manage your friends (Remove) | `views/friends.js`, `components/friendsOverview.js`, `model/friendsOverview.js` | across every category; a swrl in one row only (Swrled to you, then taste, then activity); "Swrled to you" waits up to 4s for the inbox; the rows are redrawn only when they change, so scroll positions stay; no friends: the "better with friends" card, no rows |
 | Push notifications (and where a tap lands) | `functions/messages.js`, `src/firebase/messaging-sw.js` (loaded by `www/sw.js`), `src/firebase/messaging.js` | a tap opens the installed app at the link's path |
 | Shared links and their previews | `server.js`, `actions/shareSwrl.js` | |
 | Sharing from another app into Swrl List | `model/share.js`, `search/sharedLink.js`, `shareRoute` in `index.js` | which links open a swrl and which search: `swrl-detail-getters` |

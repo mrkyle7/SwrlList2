@@ -276,30 +276,37 @@
         <p id="friendsLoading" class="friendsEmpty hidden">Loading your friends...</p>
         <div id="friendRequestsSection" class="friendsSection hidden">
           <h2 class="friendsHeading">Requests to you</h2>
-          <div id="friendRequestsList"></div>
+          <div id="friendRequestsList" class="friendRows"></div>
         </div>
-        <div class="friendsSection">
-          <h2 class="friendsHeading">Your friends</h2>
-          <div id="friendsList"></div>
-          <p id="friendsEmpty" class="friendsEmpty hidden">No friends yet. Find people by name below and send them a request.</p>
-        </div>
-        <div class="friendsSection">
+        <section id="friendsEmpty" class="homeNudge friendsNudge hidden">
+          <h3>Swrl List is better with friends</h3>
+          <p>Find your friends by name below and send them a request. Once they say yes, you'll see what they're into, swrl things to each other and find out whose taste is most like yours.</p>
+        </section>
+        <div id="friendsOverview" class="friendsOverview hidden"></div>
+        <div id="friendAddSection" class="friendsSection">
           <h2 class="friendsHeading">Add a friend</h2>
           <form id="friendSearchForm" autocomplete="off">
             <div class="searchField">
-              <input id="friendSearch" class="friendSearchInput" type="search" placeholder="Search by name" autocomplete="off">
+              <input id="friendSearch" class="friendSearchInput" type="search" placeholder="Search by name" aria-label="Search for people by name" autocomplete="off">
               <button type="button" class="searchClear" aria-label="Clear search" title="Clear">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8.5 8.5l7 7m0-7l-7 7"/></svg>
               </button>
             </div>
           </form>
           <p id="friendSearchHint" class="friendsEmpty">Type at least 2 letters of their name.</p>
-          <div id="friendSearchResults"></div>
+          <div id="friendSearchResults" class="friendRows"></div>
         </div>
         <div id="friendSentSection" class="friendsSection hidden">
           <h2 class="friendsHeading">Requests you sent</h2>
-          <div id="friendSentList"></div>
+          <div id="friendSentList" class="friendRows"></div>
         </div>
+        <details id="friendsManage" class="friendsSection friendsManage hidden">
+          <summary class="friendsManageSummary">
+            <span class="friendsHeading">Manage your friends</span>
+            <svg class="friendsManageChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </summary>
+          <div id="friendsList" class="friendRows"></div>
+        </details>
       </div>
     </div>
     <div id="aboutView" class="hidden">
@@ -784,10 +791,9 @@
   </template>
   <template id="friendRow">
     <div class="friendRow">
-      <div class="friendRowMain">
-        <img class="swrlerSmallImage friendRowImage" src="img/emoji_people-24px.svg" />
+      <button type="button" class="friendRowMain">
         <span class="friendRowText"><span class="friendRowName"></span></span>
-      </div>
+      </button>
       <div class="friendRowActions"></div>
     </div>
   </template>

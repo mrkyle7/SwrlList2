@@ -57,8 +57,9 @@ containers that views attach into.
   `src/firebase/login.js` for a signed-in, non-anonymous user and stop on
   logout; `pauseUserListeners` / `resumeUserListeners` bracket account deletion.
 - `src/screens/` + `src/views/` — besides the list/swrl/swrler/recommendation
-  screens: `friendsScreen` + `views/friends.js` (`/friends`: requests, friends,
-  search by display name) and `settingsScreen` + `views/settings.js`
+  screens: `friendsScreen` + `views/friends.js` (`/friends`: requests, then
+  `components/friendsOverview.js`'s faces and rows, search by display name,
+  requests sent, and the folded "Manage your friends" list with Remove) and `settingsScreen` + `views/settings.js`
   (`/settings`: default visibility, swrl page layout, delete my account). Components shared by
   views: `components/friendControl.js` (Add friend / Cancel / Accept / Remove),
   `components/swrlVisibility.js` (per-swrl "Visible to"), `components/listToolbar.js`
