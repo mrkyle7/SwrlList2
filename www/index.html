@@ -121,7 +121,7 @@
     <div class="sideFooter"><a class="coffeeLink" href="https://buymeacoffee.com/mrkyle7" target="_blank" rel="noopener"><img src="img/bmc-logo.svg" alt="" /><span>Buy me a coffee</span></a><a href="/privacy_policy.html" target="_blank" rel="noopener">Privacy</a><a href="https://github.com/mrkyle7/SwrlList2/issues" target="_blank" rel="noopener">Support</a><span class="sideVersion"></span></div>
   </nav>
   <div id="swrlSearchBar" class="searchField">
-    <input id="swrlSearch" class="hidden" type="text" placeholder="Search" enterkeyhint="search" autocomplete="off" autofocus>
+    <input id="swrlSearch" class="hidden" type="search" placeholder="Search" enterkeyhint="search" autocomplete="off" autofocus>
     <button type="button" class="searchClear" aria-label="Clear search" title="Clear">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8.5 8.5l7 7m0-7l-7 7"/></svg>
     </button>
@@ -473,7 +473,7 @@
       <div id="eatWhere" class="eatWhere hidden" role="group" aria-label="Where to look">
         <button type="button" id="eatNearMe" class="eatWhereChip" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Near me</button>
         <button type="button" id="eatInTown" class="eatWhereChip" aria-pressed="true">In</button>
-        <input type="text" id="eatTown" class="eatTown" aria-label="Town or city" placeholder="Town or city" autocomplete="address-level2" enterkeyhint="search">
+        <input type="search" id="eatTown" class="eatTown" aria-label="Town or city" placeholder="Town or city" autocomplete="address-level2" enterkeyhint="search">
         <p id="eatWhereNote" class="eatWhereNote" aria-live="polite"></p>
       </div>
       <div id="searchResults" class="hidden swrlsContainer">
@@ -498,7 +498,7 @@
       <div id="recommendedSwrl" class="swrlsContainer"></div>
       <div class="autocomplete">
         <form id="recommendToForm" autocomplete="off">
-          <input id="recommendTo" type="text" placeholder="Which friends?" autofocus>
+          <input id="recommendTo" type="search" placeholder="Which friends?" enterkeyhint="done" autofocus>
         </form>
       </div>
       <div id="selectedSwrlers"></div>
@@ -689,7 +689,7 @@
     <p id="genreSheetHint" class="pickSheetHint">Only for you: your filters and cards use these.</p>
     <div id="genreSheetChips" class="genreSheetChips"></div>
     <form id="genreSheetForm" class="genreSheetAdd" autocomplete="off">
-      <input type="text" id="genreSheetInput" class="genreSheetInput" maxlength="40" list="genreSheetSuggestions" enterkeyhint="done" aria-label="Add">
+      <input type="search" id="genreSheetInput" class="genreSheetInput" maxlength="40" list="genreSheetSuggestions" enterkeyhint="done" aria-label="Add">
       <datalist id="genreSheetSuggestions"></datalist>
       <button type="submit" id="genreSheetAddButton" class="genreSheetAddButton">Add</button>
     </form>
@@ -721,7 +721,7 @@
       <p id="addDetailsLabelsTitle" class="addDetailsLabel">Labels</p>
       <div id="addDetailsLabels" class="chips addDetailsChips" role="group" aria-labelledby="addDetailsLabelsTitle"></div>
       <form id="addDetailsLabelForm" class="genreSheetAdd" autocomplete="off">
-        <input type="text" id="addDetailsLabelInput" class="genreSheetInput" maxlength="30" placeholder="New label" enterkeyhint="done" aria-label="New label">
+        <input type="search" id="addDetailsLabelInput" class="genreSheetInput" maxlength="30" placeholder="New label" enterkeyhint="done" aria-label="New label">
         <button type="submit" class="genreSheetAddButton">Add</button>
       </form>
     </div>
@@ -802,7 +802,7 @@
       <form class="labelEditor hidden" autocomplete="off">
         <div class="labelEditorField">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12.5V4a1 1 0 0 1 1-1h8.5a1 1 0 0 1 .7.3l7.5 7.5a1 1 0 0 1 0 1.4l-8.5 8.5a1 1 0 0 1-1.4 0l-7.5-7.5a1 1 0 0 1-.3-.7z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg>
-          <input class="labelInput" type="text" placeholder="Label name" aria-label="Label name" enterkeyhint="done" role="combobox" aria-expanded="true" aria-controls="labelOptions" aria-autocomplete="list">
+          <input class="labelInput" type="search" placeholder="Label name" aria-label="Label name" enterkeyhint="done" role="combobox" aria-expanded="true" aria-controls="labelOptions" aria-autocomplete="list">
           <button type="button" class="labelEditorClose" aria-label="Done adding labels" title="Done">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10m0-10L7 17"/></svg>
           </button>

@@ -289,6 +289,8 @@ it's `undefined` until `setUpLogin` resolves.
   (with a hidden `autocomplete="username"` box when there is no email box):
   Chrome treats all inputs outside a form as one form, so a loose password box
   made Android offer the saved password on the search and town boxes (3.39.2).
+  Single-line boxes elsewhere are `type="search"`, or Chrome shows its password
+  bar on them (3.39.4, `swrl-ux` "Text boxes").
 - Google sign-in uses `signInWithPopup`. Redirect sign-in does not work off
   the `*.firebaseapp.com` domain (browsers partition the storage it needs).
 - A new host must be on the Firebase Auth authorised-domains list
