@@ -71,11 +71,13 @@ export async function renderCategoryStrips(container, category, firestore, state
 }
 
 /**
- * @param {Category} category
+ * Swrls sent to me that I have not opened, with who sent them.
+ *
+ * @param {Category | undefined} category undefined for every category (the home screen)
  * @param {import('firebase/firestore').Firestore} firestore
  * @return {Promise<{swrl: Swrl, caption: string}[]>}
  */
-async function newForYouIn(category, firestore) {
+export async function newForYouIn(category, firestore) {
     // only what still needs a look: not already on my list, done or dismissed
     const fresh = newForYou(Object.values(recommendationsInboxCache), swrlUser.uid)
         .filter(item => {
@@ -88,7 +90,7 @@ async function newForYouIn(category, firestore) {
             sharedSwrl(item.swrlID, firestore),
             Promise.all(item.from.map(uid => getSwrlerCached(uid, firestore)))
         ]);
-        return swrl && swrl.category.id === category.id
+        return swrl && (!category || swrl.category.id === category.id)
             ? { swrl, caption: 'Swrled by ' + nameList(senders.map(s => s && s.displayName)) }
             : undefined;
     }));
@@ -96,21 +98,23 @@ async function newForYouIn(category, firestore) {
 }
 
 /**
- * @param {Category} category
+ * What friends recently added, finished or loved that I do not have.
+ *
+ * @param {Category | undefined} category undefined for every category (the home screen)
  * @param {import('firebase/firestore').Firestore} firestore
  * @return {Promise<{swrl: Swrl, caption: string}[]>}
  */
-async function friendsInto(category, firestore) {
+export async function friendsInto(category, firestore) {
     const friends = getFriends();
     const friendsEntries = await Promise.all(friends.map(async friend =>
-        ({ uid: friend.uid, entries: await friendEntries(friend.uid, firestore, category.id) })));
+        ({ uid: friend.uid, entries: await friendEntries(friend.uid, firestore, category ? category.id : undefined) })));
     const activity = friendsActivity(friendsEntries, swrlID => getListEntry(swrlID), STRIP_SIZE);
     return Promise.all(activity.map(async item => {
         const people = await Promise.all(item.friends.map(async f => {
             const swrler = await getSwrlerCached(f.uid, firestore);
             return { name: swrler ? swrler.displayName : '', loved: f.loved, done: f.done, inProgress: f.inProgress };
         }));
-        return { swrl: item.entry.toSwrl(), caption: activityCaption(people.filter(p => p.name), category.id) };
+        return { swrl: item.entry.toSwrl(), caption: activityCaption(people.filter(p => p.name), item.entry.category.id) };
     }));
 }
 
@@ -138,19 +142,34 @@ function sharedSwrl(swrlID, firestore) {
 }
 
 /**
+ * How much each friend's taste overlaps with mine, worked out across every
+ * category, with all of their entries I may see.
+ *
+ * @param {import('firebase/firestore').Firestore} firestore
+ * @return {Promise<{uid: string, overlap: {bothLoved: number, bothDone: number, score: number}, entries: import('../model/listEntry').ListEntry[]}[]>}
+ */
+export async function friendTastes(firestore) {
+    const mine = getAllListEntries();
+    return Promise.all(getFriends().map(async friend => {
+        const entries = await friendEntries(friend.uid, firestore);
+        return { uid: friend.uid, overlap: tasteOverlap(mine, entries), entries };
+    }));
+}
+
+/**
  * What friends whose loves overlap with mine loved, in this category, best
  * match first. The overlap is worked out across every category.
  *
- * @param {Category} category
+ * @param {Category | undefined} category undefined for every category (the home screen)
  * @param {import('firebase/firestore').Firestore} firestore
+ * @param {Awaited<ReturnType<typeof friendTastes>>} [tastes] already worked out
  * @return {Promise<{swrl: Swrl, caption: string}[]>}
  */
-async function tasteIn(category, firestore) {
-    const mine = getAllListEntries();
-    const friends = await Promise.all(getFriends().map(async friend => {
-        const all = await friendEntries(friend.uid, firestore);
-        const overlap = tasteOverlap(mine, all);
-        return { uid: friend.uid, score: overlap.score, entries: all.filter(e => e.category.id === category.id) };
+export async function tasteIn(category, firestore, tastes) {
+    const friends = (tastes || await friendTastes(firestore)).map(friend => ({
+        uid: friend.uid,
+        score: friend.overlap.score,
+        entries: category ? friend.entries.filter(e => e.category.id === category.id) : friend.entries
     }));
     const picks = tastePicks(friends, swrlID => getListEntry(swrlID), STRIP_SIZE);
     return Promise.all(picks.map(async pick => {
@@ -162,13 +181,15 @@ async function tasteIn(category, firestore) {
 }
 
 /**
+ * A titled row of posters that scrolls sideways; a tile opens its swrl.
+ *
  * @param {string} title
  * @param {{swrl: Swrl, caption: string}[]} items
  * @param {import('../views/stateController').StateController} stateController
  * @param {() => void} [seeAll]
  * @return {HTMLElement}
  */
-function strip(title, items, stateController, seeAll) {
+export function strip(title, items, stateController, seeAll) {
     const section = document.createElement('section');
     section.className = 'strip';
     const head = document.createElement('div');

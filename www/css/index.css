@@ -6997,6 +6997,165 @@ body.musicSearch.musicNoted :is(#searchResults, #savedSearchesCard) {
     clip-path: inset(33.333% 0 0 0 round 8px);
 }
 
+/* --- Home: rows at the foot (components/homeStrips.js) ---------------------
+   The Discover rows' tiles, across the content column; on phones a row
+   scrolls to the screen's edges. Shown where .homeExtra is (desktop, and
+   phones with the Cards layout). */
+.homeStrips {
+    grid-column: 1 / -1;
+    min-width: 0;
+    margin-top: 8px;
+}
+
+.homeStrips.hidden {
+    display: none;
+}
+
+.homeStrips .strip {
+    margin: 0 0 12px;
+}
+
+.homeStrips .stripHead {
+    padding: 0;
+}
+
+.homeStrips .stripHead h3 {
+    margin: 8px 0 4px;
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.homeStrips .stripRow {
+    margin: 0 -16px;
+    padding: 6px 16px 8px;
+    scroll-padding-inline: 16px;
+}
+
+@media only screen and (min-width: 1025px) {
+    .homeStrips .stripRow {
+        margin: 0;
+        padding: 6px 0 8px;
+        scroll-padding-inline: 0;
+    }
+}
+
+/* a friend in "Your best matches": a round face over the name */
+.stripPerson {
+    align-items: center;
+    text-align: center;
+}
+
+.stripPerson .stripTitle,
+.stripPerson .stripCaption {
+    align-self: stretch;
+}
+
+.avatarStrip {
+    width: 88px;
+    height: 88px;
+    margin: 4px 0 2px;
+    font-size: 28px;
+    transition: transform 120ms ease;
+}
+
+.stripPerson:hover .avatarStrip {
+    transform: translateY(-2px);
+}
+
+.stripTile:focus-visible {
+    outline: 2px solid #4A90E2;
+    outline-offset: 3px;
+    border-radius: 10px;
+}
+
+/* signed out: what Swrl List does */
+.showcaseCard {
+    flex: none;
+    box-sizing: border-box;
+    width: 232px;
+    padding: 16px;
+    border: 1px solid #e3e6ea;
+    border-radius: 16px;
+    background: #fff;
+    scroll-snap-align: start;
+}
+
+.showcaseCard svg {
+    width: 28px;
+    height: 28px;
+    fill: none;
+    stroke: var(--swrl-pink-strong);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.showcaseCard h4 {
+    margin: 8px 0 4px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #222222;
+}
+
+.showcaseCard p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 15px;
+    line-height: 1.45;
+}
+
+/* no friends yet: what they bring, and the way to Friends */
+.homeNudge {
+    margin: 8px 0 12px;
+    padding: 16px;
+    border: 1px solid #ffd3de;
+    border-radius: 16px;
+    background: #fff5f8;
+    max-width: 720px;
+}
+
+.homeNudge h3 {
+    margin: 0 0 4px;
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.homeNudge p {
+    margin: 0;
+    color: #444;
+    font-size: 15px;
+    line-height: 1.45;
+}
+
+.homeNudgeButton {
+    min-height: 44px;
+    margin-top: 12px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 22px;
+    background: var(--swrl-pink-strong);
+    color: #fff;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.homeNudgeButton:hover {
+    background: #b3123f;
+}
+
+.homeShowcase .homeNudgeButton {
+    margin-top: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .avatarStrip {
+        transition: none;
+    }
+}
+
 /* Detailed cards: 12px above each part that shows (the card has no row-gap,
    so empty rows add nothing). After the parts' own rules, which set margin: 0. */
 .main[data-list-view="detailed"] :is(#swrlList, #resultList) .swrl.swrlCard :is(.swrlReason, .swrlNote, .swrlOverview, .swrlStatsText, .swrlButtons) {
