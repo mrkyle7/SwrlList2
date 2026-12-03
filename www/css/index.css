@@ -4263,7 +4263,9 @@ button.pageActionPrimary:hover {
     grid-template-columns: 92px minmax(0, 1fr);
     grid-template-areas: "img details" "reason reason" "note note" "overview overview" "stats stats" "buttons buttons";
     grid-template-rows: auto;
-    row-gap: 12px;
+    /* space comes from each part's margin below, not row-gap: an empty row
+       (no reason, note, overview or stats) would still add its gap */
+    row-gap: 0;
     margin: 0 12px 12px;
     padding: 14px;
     border: 1px solid #e3e6ea;
@@ -6970,10 +6972,35 @@ body.musicSearch.musicNoted :is(#searchResults, #savedSearchesCard) {
     }
 }
 
-/* Spotify's artwork is shown whole, never cropped (their terms): square on the poster's grey */
+/* Spotify's artwork is shown whole, never cropped (their terms). Its covers
+   are square, so they get a square box the width of the poster (as square art
+   does on the swrl page) instead of floating in a tall grey one. `contain`
+   keeps the rare cover that is not quite square whole. */
 .swrl[data-artwork="whole"] .swrlImage,
-.stripPoster[data-artwork="whole"] {
+.main[data-list-view="detailed"] :is(#swrlList, #resultList) .swrl.swrlCard[data-artwork="whole"] .swrlImage {
+    align-self: start;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 1;
     object-fit: contain;
+}
+
+/* In a row of posters (home strips, Pick for me, at any width) the box keeps
+   the poster's 2:3 space so the titles under every poster line up; the
+   square sits at its foot and the empty top third is clipped away, with the
+   corners rounded like a poster's. */
+.stripPoster[data-artwork="whole"] {
+    background: transparent;
+    box-shadow: none;
+    object-fit: contain;
+    object-position: bottom;
+    clip-path: inset(33.333% 0 0 0 round 8px);
+}
+
+/* Detailed cards: 12px above each part that shows (the card has no row-gap,
+   so empty rows add nothing). After the parts' own rules, which set margin: 0. */
+.main[data-list-view="detailed"] :is(#swrlList, #resultList) .swrl.swrlCard :is(.swrlReason, .swrlNote, .swrlOverview, .swrlStatsText, .swrlButtons) {
+    margin-top: 12px;
 }
 
 /* Spotify's full logo is 823x225: 28px high is about 102px wide (their minimum is 70px) */
