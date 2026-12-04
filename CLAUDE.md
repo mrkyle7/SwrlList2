@@ -49,7 +49,7 @@ www/              static files: index.html, css, images, manifest, service worke
 test/             Vitest unit tests (model classes, pure helpers)
 test-rules/       Vitest tests of firestore.rules against the Firestore emulator
 functions/        Firebase Cloud Functions + their tests
-scripts/          one-off helpers (migrate-list-entries.js, Auth authorised domains, ...)
+scripts/          one-off helpers (migrate-list-entries.js, migrate-music-ids.js, Auth authorised domains, ...)
 docs/             design notes; friends-and-visibility-plan.md is the spec and the owner's rollout checklist;
                   user-journeys.md lists every screen a change may have to reach;
                   quick-add.md: the fastest ways to add a swrl (shortcuts, sharing, the iOS Shortcut)
