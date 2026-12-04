@@ -2,43 +2,76 @@ import { zip } from '../utils/zip';
 import { ALBUM, PODCAST } from '../constants/Type';
 import { LISTEN } from '../constants/Category';
 import { Swrl } from '../model/swrl';
-import { Details } from '../model/details';
 import { Search } from './search';
-import { Link } from '../model/link';
-import { getJson, settle } from './settle';
+import { getJson } from './settle';
 import { albumsFromTracks, isExactAlbum } from '../model/itunesAlbums';
-import { getMusicSource } from '../model/musicChoice';
-import { APPLE, SPOTIFY, SPOTIFY_ALBUM_PREFIX, SPOTIFY_SHOW_PREFIX } from '../model/musicSource';
 import { detailsFromSearch, spotifyAlbumDetails, spotifyShowDetails } from '../model/spotifyMusic';
-import { appleAlbumMusic, applePodcastMusic } from '../model/music';
+import { appleAlbumDetails, applePodcastDetails } from '../model/appleMusic';
+import { mergeResults, musicSwrlID } from '../model/musicMerge';
+import { legacyMusicIDs, ownedMusicID } from '../model/musicIdentity';
 
 /** Spotify's search shares a quota (Development Mode), so it starts at this many letters. */
 export const SPOTIFY_MIN_LETTERS = 3;
 
 /**
- * Fetches JSON from our Spotify routes; a refusal says why in `reason`
- * ('not set up', or 'unavailable' for a rate limit, the quota or an outage).
- *
- * @param {string} url
- * @param {AbortSignal} signal
- * @return {Promise<any>}
+ * How long Spotify may take after Apple Music has answered. Later than that
+ * and the results show without it (the swrl page finds it by title and artist
+ * when opened), so a slow Spotify never holds up the list.
  */
-async function spotifyJson(url, signal) {
-    const response = await fetch(url, { signal });
-    if (response.ok) return response.json();
-    let reason = 'unavailable';
-    try {
-        const body = await response.json();
-        if (body && body.reason) reason = body.reason;
-    } catch (error) {
-        // no body: unavailable
-    }
-    const error = new Error(`${url.split('?')[0]} answered HTTP ${response.status}`);
-    // @ts-ignore a reason for the caller
-    error.reason = reason;
-    throw error;
+export const SPOTIFY_GRACE_MS = 2500;
+
+/**
+ * Whether I already have an entry under a swrlID. Set by the search view
+ * (this file stays free of Firestore, so tests can load it).
+ *
+ * @type {(swrlID: string) => any}
+ */
+let hasEntry = () => undefined;
+
+/**
+ * @param {(swrlID: string) => any} lookup my entry for a swrlID, if I have one
+ */
+export function useOwnedEntries(lookup) {
+    hasEntry = lookup;
 }
 
+/**
+ * The swrl for an album or podcast's details: the shared id, or the older one
+ * I already saved it under.
+ *
+ * @param {'album' | 'podcast'} kind
+ * @param {import('../model/details').Details} details
+ * @return {Swrl}
+ */
+export function musicSwrl(kind, details) {
+    const music = details.music || {};
+    const legacy = legacyMusicIDs(kind, { apple: music.appleId, spotify: music.spotifyId });
+    return new Swrl(kind === 'album' ? ALBUM : PODCAST, LISTEN, ownedMusicID(musicSwrlID(kind, details), legacy, hasEntry), details);
+}
+
+/**
+ * Resolves with the promise's value, or with the fallback after `ms`.
+ *
+ * @template T
+ * @param {Promise<T>} promise
+ * @param {number} ms
+ * @param {T} fallback
+ * @return {Promise<T>}
+ */
+function within(promise, ms, fallback) {
+    return new Promise(resolve => {
+        const timer = setTimeout(() => resolve(fallback), ms);
+        promise.then(value => { clearTimeout(timer); resolve(value); });
+    });
+}
+
+/**
+ * Albums and podcasts from Apple Music and Spotify, as one list: the same
+ * album on both is one result, with one swrlID (model/musicIdentity.js) and
+ * the details of both (model/musicMerge.js). Either service failing, or
+ * Spotify being skipped (too few letters) or slow, leaves the other's
+ * results, and a swrl made from them is the same swrl either way.
+ */
 export class ListenSearch extends Search {
 
     constructor() {
@@ -46,76 +79,97 @@ export class ListenSearch extends Search {
     }
 
     /**
-     * Searches the source I chose: Apple Music, or Spotify (which falls back
-     * to Apple Music, and says so, when Spotify cannot answer).
-     *
      * @param {string} query
      * @param {AbortSignal} signal
      * @param {number} id
-     * @return {Promise<{id: number, results: Swrl[], failed?: string[], source: import('../model/musicSource').MusicSource, fellBack?: string}>}
+     * @return {Promise<{id: number, results: Swrl[], failed?: string[]}>}
      */
     async run(query, signal, id) {
-        if (getMusicSource() === SPOTIFY) {
-            if (query.trim().length < SPOTIFY_MIN_LETTERS) return { id, results: [], source: SPOTIFY };
-            const spotify = await this.spotifyRun(query, signal, id);
-            if (spotify.result) return spotify.result;
-            if (signal && signal.aborted) return { id, results: [], source: SPOTIFY };
-            // Spotify could not answer: Apple Music instead, and the search says so
-            const apple = await this.appleRun(query, signal, id);
-            return { ...apple, fellBack: spotify.reason };
-        }
-        return this.appleRun(query, signal, id);
+        const applePromise = this.appleSide(query, signal);
+        const spotifyPromise = query.trim().length < SPOTIFY_MIN_LETTERS
+            ? Promise.resolve({ albums: null, shows: null })
+            : this.spotifySide(query, signal);
+        const apple = await applePromise;
+        const spotify = await within(spotifyPromise, SPOTIFY_GRACE_MS, { albums: null, shows: null });
+        const failed = [];
+        if (!apple.albums && !spotify.albums) failed.push('albums');
+        if (!apple.podcasts && !spotify.shows) failed.push('podcasts');
+        const albums = mergeResults('album', apple.albums || [], spotify.albums || [])
+            .map(result => this.swrlOf('album', result));
+        const podcasts = mergeResults('podcast', apple.podcasts || [], spotify.shows || [])
+            .map(result => this.swrlOf('podcast', result));
+        return { id, results: zip(albums, podcasts), failed };
     }
 
     /**
-     * @param {string} query
-     * @param {AbortSignal} signal
-     * @param {number} id
-     * @return {Promise<{id: number, results: Swrl[], failed?: string[], source: import('../model/musicSource').MusicSource}>}
+     * The swrl for a merged result. Its id is the shared one, unless I already
+     * have it under an older id (then that, so it is never added twice), or it
+     * is a podcast sharing its title with another (then its own service's id).
+     *
+     * @param {'album' | 'podcast'} kind
+     * @param {import('../model/musicMerge').MergedResult} result
+     * @return {Swrl}
      */
-    async appleRun(query, signal, id) {
-        const encodedQuery = encodeURIComponent(query);
-        const { results, failed } = await settle([
-            { name: 'albums', run: () => this.albumSearch(encodedQuery, signal, query) },
-            { name: 'podcasts', run: () => this.podcastSearch(encodedQuery, signal) }
-        ], signal);
-        return { id: id, results: zip(...results), failed, source: APPLE };
+    swrlOf(kind, result) {
+        const { details, apple, spotify } = result;
+        const legacy = legacyMusicIDs(kind, { apple: apple && apple.id, spotify: spotify && spotify.id });
+        const swrlID = result.standalone
+            ? legacy[0]
+            : ownedMusicID(musicSwrlID(kind, details), legacy, hasEntry);
+        return new Swrl(kind === 'album' ? ALBUM : PODCAST, LISTEN, swrlID, details);
     }
 
     /**
-     * Albums and podcasts from Spotify. When neither answers, `reason` says
-     * why and there is no result: the caller uses Apple Music. When one does,
-     * its results show and the other is named as failed.
+     * Apple Music's albums and podcasts; null for one that could not be searched.
      *
      * @param {string} query
      * @param {AbortSignal} signal
-     * @param {number} id
-     * @return {Promise<{result?: {id: number, results: Swrl[], failed?: string[], source: import('../model/musicSource').MusicSource}, reason?: string}>}
+     * @return {Promise<{albums: import('../model/details').Details[] | null, podcasts: import('../model/details').Details[] | null}>}
      */
-    async spotifyRun(query, signal, id) {
+    async appleSide(query, signal) {
+        const encoded = encodeURIComponent(query);
+        const [albums, podcasts] = await Promise.allSettled([
+            this.albumSearch(encoded, signal, query),
+            this.podcastSearch(encoded, signal)
+        ]);
+        return { albums: this.answer('Apple Music albums', albums, signal), podcasts: this.answer('Apple Music podcasts', podcasts, signal) };
+    }
+
+    /**
+     * Spotify's albums and shows; null for one that could not be searched
+     * (not set up, rate limited, down). That is never worth a warning: the
+     * Apple Music results stand on their own.
+     *
+     * @param {string} query
+     * @param {AbortSignal} signal
+     * @return {Promise<{albums: import('../model/details').Details[] | null, shows: import('../model/details').Details[] | null}>}
+     */
+    async spotifySide(query, signal) {
         const encoded = encodeURIComponent(query);
         const [albums, shows] = await Promise.allSettled([
-            spotifyJson(`/api/v1/spotify/search?q=${encoded}&type=album`, signal),
-            spotifyJson(`/api/v1/spotify/search?q=${encoded}&type=show`, signal)
+            getJson(`/api/v1/spotify/search?q=${encoded}&type=album`, signal),
+            getJson(`/api/v1/spotify/search?q=${encoded}&type=show`, signal)
         ]);
-        if (albums.status === 'rejected' && shows.status === 'rejected') {
-            if (!(signal && signal.aborted)) console.error(albums.reason);
-            return { reason: albums.reason && albums.reason.reason === 'not set up' ? 'not set up' : 'unavailable' };
+        return {
+            albums: albums.status === 'fulfilled' ? detailsFromSearch(albums.value, spotifyAlbumDetails) : null,
+            shows: shows.status === 'fulfilled' ? detailsFromSearch(shows.value, spotifyShowDetails) : null
+        };
+    }
+
+    /**
+     * @template T
+     * @param {string} name
+     * @param {PromiseSettledResult<T>} outcome
+     * @param {AbortSignal} signal
+     * @return {T | null}
+     */
+    answer(name, outcome, signal) {
+        if (outcome.status === 'fulfilled') return outcome.value;
+        if (!(signal && signal.aborted)) {
+            console.error(`Search of ${name} failed`);
+            console.error(outcome.reason);
         }
-        const failed = [];
-        /** @type {Swrl[]} */
-        let albumSwrls = [];
-        /** @type {Swrl[]} */
-        let showSwrls = [];
-        if (albums.status === 'fulfilled') {
-            albumSwrls = detailsFromSearch(albums.value, spotifyAlbumDetails)
-                .map(details => new Swrl(ALBUM, LISTEN, SPOTIFY_ALBUM_PREFIX + details.id, details));
-        } else failed.push('albums');
-        if (shows.status === 'fulfilled') {
-            showSwrls = detailsFromSearch(shows.value, spotifyShowDetails)
-                .map(details => new Swrl(PODCAST, LISTEN, SPOTIFY_SHOW_PREFIX + details.id, details, undefined));
-        } else failed.push('podcasts');
-        return { result: { id, results: zip(albumSwrls, showSwrls), failed, source: SPOTIFY } };
+        return null;
     }
 
     /**
@@ -126,7 +180,7 @@ export class ListenSearch extends Search {
      * @param {string} query encoded
      * @param {AbortSignal} signal
      * @param {string} [typed] what was typed
-     * @return {Promise<Swrl[]>}
+     * @return {Promise<import('../model/details').Details[]>}
      */
     async albumSearch(query, signal, typed = decodeURIComponent(query)) {
         // through our server: some phones and networks block Apple's API when the browser calls it
@@ -139,98 +193,16 @@ export class ListenSearch extends Search {
         // an album named exactly what was typed goes first, the rest after Apple's own results
         const first = missed.filter(album => isExactAlbum(album, typed));
         const rest = missed.filter(album => !isExactAlbum(album, typed));
-        return [...first, ...found, ...rest].map(result => this.albumSwrl(result));
+        return [...first, ...found, ...rest].map(result => appleAlbumDetails(result)).filter(details => details !== undefined);
     }
 
     /**
-     * @param {{releaseDate?: string; primaryGenreName?: string; artworkUrl100?: string; collectionName?: any; artistName?: any; collectionId?: any; }} result
-     * @return {Swrl}
-     */
-    albumSwrl(result) {
-        const details = new Details(result.collectionId,
-                result.collectionName || 'No title',
-                getLargeImage(result) || 'img/NoPoster.jpg',
-                result.artistName || 'Unknown',
-                undefined,
-                result.releaseDate ? result.releaseDate.substring(0, 4) : undefined,
-                [result.primaryGenreName],
-                [new Link(`https://music.apple.com/gb/album/${result.collectionId}`,
-                    'Apple Music', undefined)],
-                undefined,
-                undefined,
-                [],
-                [],
-                undefined,
-                [],
-                [],
-                undefined,
-                undefined,
-                undefined,
-                undefined,
-                [],
-                [],
-                [],
-                [],
-                undefined,
-                undefined,
-                undefined);
-        // when it came out, what kind, how many tracks: on the card and the page at once
-        details.music = appleAlbumMusic(result);
-        return new Swrl(ALBUM, LISTEN, 'ITUNESALBUM_' + result.collectionId, details);
-    }
-
-    /**
-     * @param {string} query
+     * @param {string} query encoded
      * @param {AbortSignal} signal
-     * @return {Promise<Swrl[]>}
+     * @return {Promise<import('../model/details').Details[]>}
      */
-    podcastSearch(query, signal) {
-        return getJson('/api/v1/itunes/search?term=' + query + '&media=podcast&entity=podcast', signal)
-            .then(data => (data.results || []).map(/**
-                 * @param {any} result
-                 * @return {Swrl}
-                 */
-                    function (result) {
-                        const swrl = new Swrl(PODCAST, LISTEN, 'ITUNESPODCAST_' + result.collectionId,
-                            new Details(result.collectionId,
-                                result.trackName || 'No title',
-                                getLargeImage(result) || 'img/NoPoster.jpg',
-                                undefined,
-                                result.artistName,
-                                result.releaseDate ? result.releaseDate.substring(0, 4) : undefined,
-                                result.genres,
-                                [new Link(`https://podcasts.apple.com/gb/podcast/${result.collectionId}`,
-                                    'Apple Podcasts', undefined)],
-                                undefined,
-                                undefined,
-                                [],
-                                [],
-                                undefined,
-                                [],
-                                [],
-                                undefined,
-                                undefined,
-                                undefined,
-                                undefined,
-                                [],
-                                [],
-                                [],
-                                [],
-                                undefined,
-                                undefined,
-                                undefined),
-                            undefined);
-                        // how many episodes, the latest one, explicit or not
-                        swrl.details.music = applePodcastMusic(result);
-                        return swrl;
-                    }));
+    async podcastSearch(query, signal) {
+        const data = await getJson('/api/v1/itunes/search?term=' + query + '&media=podcast&entity=podcast', signal);
+        return (data.results || []).map(applePodcastDetails).filter(details => details !== undefined);
     }
-}
-
-/**
-     * @param {{ artworkUrl100?: string; }} result
-     */
-const getLargeImage = (result) => {
-    const smallerImage = result.artworkUrl100;
-    return smallerImage ? smallerImage.replace('100x100', '600x600') : undefined;
 }

@@ -1,4 +1,4 @@
-import { sourceOfSwrl, SPOTIFY } from '../model/musicSource';
+import { hasSpotifyArtwork } from '../model/musicMerge';
 
 /**
  * Spotify's terms say its artwork is never cropped, covered or altered, so a
@@ -7,8 +7,8 @@ import { sourceOfSwrl, SPOTIFY } from '../model/musicSource';
  * styles for `.swrlImage` and `.stripPoster` read.
  *
  * @param {HTMLElement} element the card (or the strip's poster itself)
- * @param {{swrlID?: string}} swrl
+ * @param {{details?: {imageUrl?: string}}} swrl
  */
 export function markWholeArtwork(element, swrl) {
-    if (sourceOfSwrl(swrl) === SPOTIFY) element.dataset.artwork = 'whole';
+    if (hasSpotifyArtwork(swrl)) element.dataset.artwork = 'whole';
 }

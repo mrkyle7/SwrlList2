@@ -49,7 +49,7 @@ www/              static files: index.html, css, images, manifest, service worke
 test/             Vitest unit tests (model classes, pure helpers)
 test-rules/       Vitest tests of firestore.rules against the Firestore emulator
 functions/        Firebase Cloud Functions + their tests
-scripts/          one-off helpers (migrate-list-entries.js, Auth authorised domains, ...)
+scripts/          one-off helpers (migrate-list-entries.js, migrate-music-ids.js, Auth authorised domains, ...)
 docs/             design notes; friends-and-visibility-plan.md is the spec and the owner's rollout checklist;
                   user-journeys.md lists every screen a change may have to reach;
                   quick-add.md: the fastest ways to add a swrl (shortcuts, sharing, the iOS Shortcut)
@@ -155,9 +155,9 @@ counts are written by Cloud Functions. Details in the `swrl-firebase` skill.
   `serverlib/places.js`; and `/api/v1/go/*`: Data Thistle theatre listings,
   1,000 requests a month on the free plan, so keep `DAILY_CAPS` in
   `serverlib/datathistle.js`, and never save venue addresses, which its terms
-  allow only live; and `/api/v1/spotify/*`: Listen's other source, a
+  allow only live; and `/api/v1/spotify/*`: half of Listen's one search, a
   Development Mode Spotify app with a shared quota, so after a 429 the server
-  holds off and the app falls back to Apple Music; show its logo and a link
+  holds off and Listen shows Apple Music's results alone; show its logo and a link
   back wherever its data shows, and never crop its artwork), which holds
   `TMDB_API_KEY`, `OMDB_API_KEY`, `BGG_API_TOKEN`, `DATATHISTLE_TOKEN`,
   `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET`

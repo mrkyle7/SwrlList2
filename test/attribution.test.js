@@ -20,6 +20,14 @@ describe('which credit a swrl needs', () => {
         expect(attributionFor({ type: albumType, swrlID: 'SPOTIFYSHOW_' + spotifyId })).toBe(SPOTIFY_ATTRIBUTION);
     });
 
+    it('is Spotify\'s for a joined album that has Spotify\'s data, whatever its id', () => {
+        const merged = { type: albumType, swrlID: 'MUSICALBUM_x_1', details: { music: { spotifyId }, links: [] } };
+        expect(attributionFor(merged)).toBe(SPOTIFY_ATTRIBUTION);
+        expect(attributionFor({ type: albumType, swrlID: 'MUSICALBUM_x_1', details: { links: [{ url: 'https://open.spotify.com/album/' + spotifyId }] } })).toBe(SPOTIFY_ATTRIBUTION);
+        // joined, but Spotify never answered: nothing of Spotify's to credit
+        expect(attributionFor({ type: albumType, swrlID: 'MUSICALBUM_x_1', details: { music: { appleId: '1' }, links: [] } })).toBeUndefined();
+    });
+
     it('has Spotify\'s full logo, hosted here, with words for a screen reader', () => {
         expect(SPOTIFY_ATTRIBUTION.logo).toBe('img/spotify-logo.svg');
         expect(SPOTIFY_ATTRIBUTION.altText).toBe('Spotify');

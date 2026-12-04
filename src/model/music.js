@@ -35,6 +35,8 @@
  * @property {string} [latest] a podcast's newest episode, YYYY-MM-DD
  * @property {Track[]} [tracks] page only, never saved
  * @property {Episode[]} [episodes] page only, never saved
+ * @property {string} [appleId] Apple Music's id for it (Listen merges both services)
+ * @property {string} [spotifyId] Spotify's id for it
  */
 
 /** At most this many tracks and episodes are kept for the page. */

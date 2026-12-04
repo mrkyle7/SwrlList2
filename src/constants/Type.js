@@ -61,15 +61,15 @@ export const PODCAST = new Type(
     'PODCAST',
     'podcast',
     null,
-    // Apple's or Spotify's, by the id (a swrl keeps working whichever source is chosen later)
-    new MusicDetailGetter(new ItunesPodcastGetter(), new SpotifyShowGetter())
+    // both Apple's and Spotify's, merged (detailGetters/musicGetter.js)
+    new MusicDetailGetter('podcast', new ItunesPodcastGetter(), new SpotifyShowGetter())
 )
 export const ALBUM = new Type(
     5,
     'ALBUM',
     'album',
     null,
-    new MusicDetailGetter(new ItunesAlbumGetter(), new SpotifyAlbumGetter())
+    new MusicDetailGetter('album', new ItunesAlbumGetter(), new SpotifyAlbumGetter())
 )
 export const BOARDGAME = new Type(
     6,

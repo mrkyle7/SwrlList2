@@ -3,10 +3,8 @@ import { booksFromSearch, SEARCH_FIELDS } from './readSearch';
 import { Swrl } from '../model/swrl';
 import { ALBUM, BOARDGAME, BOOK, PODCAST, VIDEOGAME } from '../constants/Type';
 import { LISTEN, PLAY, READ, WATCH } from '../constants/Category';
-import { getMusicSource } from '../model/musicChoice';
-import { SPOTIFY, SPOTIFY_ALBUM_PREFIX, SPOTIFY_SHOW_PREFIX, spotifyItemOf } from '../model/musicSource';
-import { SpotifyAlbumGetter } from '../detailGetters/spotifyAlbumGetter';
-import { SpotifyShowGetter } from '../detailGetters/spotifyShowGetter';
+import { spotifyItemOf } from '../model/musicSource';
+import { musicSwrl } from './listenSearch';
 
 /**
  * What a shared link leads to: the swrl itself, or a search of one category.
@@ -38,14 +36,15 @@ export async function resolveSharedLink(link, signal) {
         case 'search':
             return { search: { category: SEARCH_CATEGORIES[link.category], query: link.query } };
         case 'spotify': {
-            // choosing Spotify and sharing one of its albums or podcasts: that very one,
-            // not a guess from its title (if Spotify cannot answer, the title search below)
+            // sharing one of its albums or podcasts: that very one, joined with its
+            // Apple Music twin, not a guess from its title (if Spotify cannot answer,
+            // the title search below)
             const item = spotifyItemOf(link.url);
-            if (item && getMusicSource() === SPOTIFY) {
+            if (item) {
                 try {
                     const album = item.kind === 'album';
-                    const { details } = await (album ? new SpotifyAlbumGetter() : new SpotifyShowGetter()).get(item.id, signal, 0);
-                    return { swrl: new Swrl(album ? ALBUM : PODCAST, LISTEN, (album ? SPOTIFY_ALBUM_PREFIX : SPOTIFY_SHOW_PREFIX) + item.id, details) };
+                    const { details } = await (album ? ALBUM : PODCAST).detailGetter.get(item.id, signal, 0);
+                    return { swrl: musicSwrl(album ? 'album' : 'podcast', details) };
                 } catch (error) {
                     if (signal && signal.aborted) throw error;
                 }
@@ -57,6 +56,8 @@ export async function resolveSharedLink(link, signal) {
         case 'item': {
             const item = ITEM_TYPES[link.type];
             const { details } = await item.type.detailGetter.get(link.id, signal, 0);
+            // an Apple Music album or podcast is joined with its Spotify twin
+            if (item.type === ALBUM || item.type === PODCAST) return { swrl: musicSwrl(item.type === ALBUM ? 'album' : 'podcast', details) };
             return { swrl: new Swrl(item.type, item.category, item.prefix + link.id, details) };
         }
         case 'openlibrary': {

@@ -1,6 +1,6 @@
 import { appendAttributions } from '../components/attribution';
 import { attributionFor } from '../constants/Attribution';
-import { sourceOfSwrl, SPOTIFY } from '../model/musicSource';
+import { hasSpotifyData } from '../model/musicMerge';
 import { collection, getDocs, query, where, orderBy } from 'firebase/firestore';
 export default { showList, destroyList };
 
@@ -344,7 +344,7 @@ function renderNextSwrls(swrls, stateController, view, firestore, firstLoad) {
     if (firstLoad) listCredits = new Set();
     swrlsToRender.forEach(swrl => {
         // Spotify's credit comes with its albums and podcasts, whatever the category's own
-        if (sourceOfSwrl(swrl) === SPOTIFY) listCredits.add(attributionFor(swrl));
+        if (hasSpotifyData(swrl)) listCredits.add(attributionFor(swrl));
     });
     if (swrlsContainer.querySelector('.swrl')) {
         appendAttributions(swrlsContainer, [currentCategory.attribution, ...listCredits]);
