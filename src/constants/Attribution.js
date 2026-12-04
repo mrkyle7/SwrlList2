@@ -1,4 +1,4 @@
-import { sourceOfSwrl, SPOTIFY } from '../model/musicSource';
+import { hasSpotifyData } from '../model/musicMerge';
 
 /**
  * Credit a data provider requires wherever its data is shown.
@@ -83,13 +83,13 @@ export const SPOTIFY_ATTRIBUTION = new Attribution(
 
 /**
  * The credit a swrl's data needs: its type's, or Spotify's for an album or
- * podcast saved from Spotify (the id says which).
+ * podcast that has Spotify's data (its links or ids say so, or an older id).
  *
- * @param {{type: {attribution?: Attribution}, swrlID?: string}} swrl
+ * @param {{type: {attribution?: Attribution}, swrlID?: string, details?: any}} swrl
  * @return {Attribution | undefined}
  */
 export function attributionFor(swrl) {
-    return sourceOfSwrl(swrl) === SPOTIFY ? SPOTIFY_ATTRIBUTION : swrl.type.attribution;
+    return hasSpotifyData(swrl) ? SPOTIFY_ATTRIBUTION : swrl.type.attribution;
 }
 
 /**

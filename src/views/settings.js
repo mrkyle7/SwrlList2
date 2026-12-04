@@ -3,7 +3,6 @@ import { StateController } from './stateController';
 import { State } from '../model/state';
 import { swrlUser } from '../firebase/login';
 import { getDefaultVisibility, getHomeLayout, getPageLayout, getQuickAdd, whenListEntriesReady } from '../listeners/listEntries';
-import { getMusicSource } from '../model/musicChoice';
 import { Visibility, visibilityFromId } from '../constants/Visibility';
 import setDefaultVisibility from '../actions/setDefaultVisibility';
 import setSwrlPageLayout from '../actions/setSwrlPageLayout';
@@ -11,8 +10,6 @@ import { PageLayout, pageLayoutFromId } from '../model/swrlPage';
 import setHomeLayout from '../actions/setHomeLayout';
 import { HomeLayout, homeLayoutFromId } from '../model/homeLayout';
 import setQuickAdd from '../actions/setQuickAdd';
-import setMusicSource from '../actions/setMusicSource';
-import { MusicSource, musicSourceFromId } from '../model/musicSource';
 import { QuickAddMode, quickAddFromId } from '../model/quickAdd';
 import deleteAccount from '../actions/deleteAccount';
 import { showToasterMessage } from '../components/toaster';
@@ -47,7 +44,6 @@ const homeRadios = document.querySelectorAll('input[name="homeLayout"]');
 /** @type {NodeListOf<HTMLInputElement>} */
 const quickRadios = document.querySelectorAll('input[name="quickAddButton"]');
 /** @type {NodeListOf<HTMLInputElement>} */
-const musicRadios = document.querySelectorAll('input[name="musicSource"]');
 /** @type {HTMLButtonElement} */
 // @ts-ignore
 const deleteStart = document.getElementById('deleteAccountStart');
@@ -93,8 +89,6 @@ function showSettings(firestore, stateController) {
     setLayoutRadios(undefined);
     setHomeRadios(undefined);
     setQuickRadios(undefined);
-    setMusicRadios(undefined);
-    musicRadios.forEach(radio => radio.disabled = true);
     quickRadios.forEach(radio => radio.disabled = true);
     radios.forEach(radio => radio.disabled = true);
     layoutRadios.forEach(radio => radio.disabled = true);
@@ -109,8 +103,6 @@ function showSettings(firestore, stateController) {
         setHomeRadios(getHomeLayout());
         quickRadios.forEach(radio => radio.disabled = false);
         setQuickRadios(getQuickAdd());
-        musicRadios.forEach(radio => radio.disabled = false);
-        setMusicRadios(getMusicSource());
     });
 }
 
@@ -140,10 +132,6 @@ function bind(firestore, stateController) {
     quickRadios.forEach(radio => radio.addEventListener('change', () => {
         if (!radio.checked) return;
         saveQuickAdd(quickAddFromId(radio.value), firestore);
-    }));
-    musicRadios.forEach(radio => radio.addEventListener('change', () => {
-        if (!radio.checked) return;
-        saveMusicSource(musicSourceFromId(radio.value), firestore);
     }));
     refreshButton.addEventListener('click', () => {
         refreshButton.disabled = true;
@@ -282,40 +270,6 @@ function saveQuickAdd(mode, firestore) {
             setQuickRadios(getQuickAdd());
             restoreFocus();
         });
-}
-
-/**
- * Saves where Listen searches. On failure the radio goes back to what is
- * stored and the user is told.
- *
- * @param {MusicSource} source
- * @param {import('firebase/firestore').Firestore} firestore
- */
-function saveMusicSource(source, firestore) {
-    const thisVisit = visit;
-    // disabled while saving, which drops the focus: put it back on the choice afterwards
-    const restoreFocus = keepFocus(musicRadios);
-    musicRadios.forEach(radio => radio.disabled = true);
-    setMusicSource(source, firestore)
-        .then(() => showToasterMessage(`Listen now searches ${source.label}`))
-        .catch(error => {
-            console.error('Could not change where Listen searches');
-            console.error(error);
-            showToasterMessage("Couldn't save where Listen searches. It will go back when you reopen the app");
-        })
-        .finally(() => {
-            if (visit !== thisVisit) return;
-            musicRadios.forEach(radio => radio.disabled = false);
-            setMusicRadios(getMusicSource());
-            restoreFocus();
-        });
-}
-
-/**
- * @param {MusicSource | undefined} source the one to tick; undefined clears them all
- */
-function setMusicRadios(source) {
-    musicRadios.forEach(radio => radio.checked = source !== undefined && radio.value === source.id);
 }
 
 /**

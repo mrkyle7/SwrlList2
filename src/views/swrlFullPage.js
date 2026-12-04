@@ -583,7 +583,7 @@ function updateDetails(swrl, swrlExists, firestore, stateController) {
     loadingbar.classList.remove('hidden');
     console.log('getting new details');
     try {
-        swrl.type.detailGetter.get(swrl.details.id, detailController.signal, searchId)
+        swrl.type.detailGetter.get(swrl.details.id, detailController.signal, searchId, swrl.details)
             .then(result => {
                 if (result && result.details && result.id === searchId) {
                     const updatedSwrl = swrl;

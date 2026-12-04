@@ -155,9 +155,9 @@ counts are written by Cloud Functions. Details in the `swrl-firebase` skill.
   `serverlib/places.js`; and `/api/v1/go/*`: Data Thistle theatre listings,
   1,000 requests a month on the free plan, so keep `DAILY_CAPS` in
   `serverlib/datathistle.js`, and never save venue addresses, which its terms
-  allow only live; and `/api/v1/spotify/*`: Listen's other source, a
+  allow only live; and `/api/v1/spotify/*`: half of Listen's one search, a
   Development Mode Spotify app with a shared quota, so after a 429 the server
-  holds off and the app falls back to Apple Music; show its logo and a link
+  holds off and Listen shows Apple Music's results alone; show its logo and a link
   back wherever its data shows, and never crop its artwork), which holds
   `TMDB_API_KEY`, `OMDB_API_KEY`, `BGG_API_TOKEN`, `DATATHISTLE_TOKEN`,
   `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET`

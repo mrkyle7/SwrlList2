@@ -26,7 +26,7 @@ them changes; the code is described in the skills (`swrl-architecture`,
   Watch, Read, Listen, Play, Eat, Go (the manifest's `shortcuts`). Drag one onto the home
   screen to make it an icon of its own: "Search everything" opens straight into
   the search box.
-- **Share from another app** (a Spotify album or podcast link opens that very one when Spotify is chosen under Settings → Music search, otherwise it searches for its title; Chrome, IMDb, Goodreads, Letterboxd, Spotify,
+- **Share from another app** (a Spotify or Apple Music album or podcast link opens that very one, joined with its twin on the other service; Chrome, IMDb, Goodreads, Letterboxd, Spotify,
   Apple Music, BoardGameGeek, Steam, Amazon, Netflix, ...) and pick Swrl List.
   Links we know open the swrl's page, ready to add; others search the right
   category for the title, or everything for the shared words.
