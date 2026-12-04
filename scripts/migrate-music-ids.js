@@ -9,8 +9,9 @@
 // mode only reports what it would do.
 //
 // Usage (needs admin credentials, e.g. `gcloud auth application-default login`,
-// and Node 20 or newer):
-//   (cd functions && npm ci)   # once, installs firebase-admin (the error "Cannot find module 'firebase-admin/app'" means this was not run)
+// and Node 22 or newer: firebase-admin needs it, and on an older Node npm quietly skips
+// its Firestore library, giving "Cannot find module '@google-cloud/firestore'"):
+//   (cd functions && npm ci)   # once, installs firebase-admin ("Cannot find module 'firebase-admin/app'" means this was not run)
 //   ./scripts/migrate-music-ids.js                     report the plan, change nothing
 //   ./scripts/migrate-music-ids.js --apply             1. COPY (nothing is deleted)
 //   ./scripts/migrate-music-ids.js --recount --apply   2. wait a minute, then set the counts
