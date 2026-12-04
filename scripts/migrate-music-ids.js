@@ -9,8 +9,8 @@
 // mode only reports what it would do.
 //
 // Usage (needs admin credentials, e.g. `gcloud auth application-default login`,
-// and Node 22+):
-//   (cd functions && npm ci)   # once, installs firebase-admin
+// and Node 20 or newer):
+//   (cd functions && npm ci)   # once, installs firebase-admin (the error "Cannot find module 'firebase-admin/app'" means this was not run)
 //   ./scripts/migrate-music-ids.js                     report the plan, change nothing
 //   ./scripts/migrate-music-ids.js --apply             1. COPY (nothing is deleted)
 //   ./scripts/migrate-music-ids.js --recount --apply   2. wait a minute, then set the counts
@@ -40,7 +40,7 @@
 //
 // Set FIRESTORE_EMULATOR_HOST to run against the emulator instead.
 const path = require('path');
-const { pathToFileURL } = require('url');
+const fs = require('fs');
 // firebase-admin is a dependency of functions/, not of the root package.
 const functionsDir = path.join(__dirname, '..', 'functions');
 const functionsModules = { paths: [functionsDir] };
@@ -89,7 +89,10 @@ async function load(db) {
     ]);
     const swrls = swrlSnapshot.docs.map(d => ({ id: d.id, data: d.data() }));
     const entries = entrySnapshot.docs.map(d => ({ uid: d.ref.parent.parent.id, id: d.id, data: d.data(), ref: d.ref }));
-    const identity = await import(pathToFileURL(path.join(__dirname, '..', 'src', 'model', 'musicIdentity.js')).href);
+    // src/ is ES modules in a package that is not marked as one, which only Node 22.12+ imports
+    // by itself: load the file (it imports nothing) as a module from its text, so Node 20 works too
+    const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'model', 'musicIdentity.js'), 'utf8');
+    const identity = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
     const plan = planGroups({ swrls, entries, identity });
     return { swrls, entries, plan };
 }
