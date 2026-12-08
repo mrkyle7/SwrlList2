@@ -71,6 +71,8 @@ same email, so you can pre-create users with the admin SDK and know their uids.
 | `swrlers/{uid}/unreadReplies/{recommendationID}` | recommendation id | `{ recommendationID, from, at }`: "you have an unread reply", written only by `recommendationReplyNotification`; the owner reads it and deletes it when opening the conversation. Drives the inbox badge and the always-show rule of the recommendations filters. |
 | `messagingtokens` | the FCM token | `{ uid, token }` for push notifications; the owner only. |
 | `savedsearches` | auto id | User-saved searches for discover; owner only. |
+| `apiTokens` | SHA-256 of the token (hex) | Personal access tokens for the MCP server: `{ uid, label, scopes: ('swrls:read' \| 'swrls:write' \| 'swrls:social')[], createdAt, lastUsedAt, revoked }`. Never the token itself. **No client may read or write them** (rules: `allow read, write: if false`); only `server.js` does, with firebase-admin (`serverlib/auth.js`). Revoking sets `revoked: true`. |
+| `swrlers/{uid}/mcp/searchResults` | | `{ results: SwrlData[], updated }`: the MCP tools' last 100 search results, so `add_swrl` saves exactly what the source said. Server only (falls to the catch-all deny). |
 
 ### Swrl shape (shared, see `src/model/swrl.js`)
 
@@ -218,6 +220,22 @@ under `swrlers/{uid}` with its own owner-only rule, in `firestore.rules`, with a
 rules test.
 
 
+## The server's own Firestore access (firebase-admin)
+
+`server.js` uses firebase-admin (`serverlib/firebaseAdmin.js`, project
+`FIREBASE_PROJECT`, Application Default Credentials: the Cloud Run account,
+which `terraform/app.tf` gives `roles/datastore.user`) for personal access
+tokens and the MCP tools (`serverlib/auth.js`, `serverlib/mcp.js`; see
+`docs/mcp.md`). The admin SDK **bypasses the rules**, so those modules are the
+rules: every path comes from the token's uid, writes use the app's own shapes
+(`buildEntryWrite`, `buildSharedSwrlWrite` through `src/mcp/swrlLib.js`), the
+limits the rules enforce (labels, notes, recommendation fields, no counts or
+uids on `swrls`) are checked in code and in `test/mcp.test.js`. The
+`listEntryCounts` and `recommendationNotification` functions fire for these
+writes as for the app's. `FIRESTORE_EMULATOR_HOST` / `FIREBASE_AUTH_EMULATOR_HOST`
+point it at the emulators. The link previews still read public docs over REST
+without credentials.
+
 ## Auth (`src/firebase/login.js`)
 
 - Exposes `swrlUser` (mutable, current `firebase.User`), `setUpLogin(firebase, firestore)`,
@@ -330,7 +348,7 @@ it's `undefined` until `setUpLogin` resolves.
 - `userDeleted` - a 1st gen Auth trigger (`auth.user().onDelete`) that removes
   everything of a deleted account: `swrlers/{uid}` recursively (entries, friends,
   private comments; `listEntryCounts` brings the counts down), friend mirror
-  docs, friend requests, tokens, saved searches, recommendations (sent ones
+  docs, friend requests, tokens, access tokens (`apiTokens`), saved searches, recommendations (sent ones
   deleted, received ones lose the uid) and any legacy uid arrays. Logic in
   `functions/deleteUserData.js` / `accountDeletion.js`. The client's
   `deleteAccount` only deletes the Auth user; this does the rest.

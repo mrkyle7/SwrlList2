@@ -72,6 +72,12 @@ export function tastePicks(friends, mine, limit) {
         .slice(0, limit);
 }
 
+/** How much likelier a swrl from a friend is to come up in "Pick for me" than anything else on the list. */
+export const SWRLED_WEIGHT = 3;
+
+/** How many "Pick for me" chooses at a time. */
+export const PICKS = 3;
+
 /**
  * A few picks from a list, at random, more likely the heavier they are
  * (something a friend swrled to me counts for more). No repeats.

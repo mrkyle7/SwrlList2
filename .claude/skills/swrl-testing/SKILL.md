@@ -29,6 +29,13 @@ unset, see `swrl-firebase`).
   tested here. They import from `src/model/*` and build fake Firestore docs by hand:
   `{ id, data: () => ({...}) }`, with `Timestamp` from `firebase/firestore`
   for dates. No live Firestore.
+- `test/auth.test.js`, `test/mcp.test.js` - the personal access tokens and the
+  MCP tools (`serverlib/`) against `test/fakeAdminFirestore.js`, an in-memory
+  stand-in for firebase-admin's Firestore that logs every write. The MCP tests
+  talk to the real McpServer through the SDK's `InMemoryTransport` and `Client`
+  (and one over HTTP with `mcpRouter`), pass `src/mcp/swrlLib.js` as the app's
+  logic, and check scopes, that no tool takes a uid, that every write stays in
+  the caller's own data, and that the written shapes match the app's.
 - `functions/test/*.test.js` - `node --test` tests for the pure helpers in
   `functions/messages.js`, `listEntries.js` (count deltas, the migration's
   legacy-to-entries mapping) and `accountDeletion.js`.

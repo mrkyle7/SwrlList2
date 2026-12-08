@@ -7,13 +7,10 @@ import { getAllListEntries } from '../listeners/listEntries';
 import { LIST_LATER, inListState } from '../model/listStates';
 import { inboxRecommendationsFor, isRecommendedToMe } from '../listeners/recommendations';
 import { hasLabel, matchesLabels } from '../model/labels';
-import { pickWeighted } from '../model/taste';
+import { PICKS, SWRLED_WEIGHT, pickWeighted } from '../model/taste';
 import { State } from '../model/state';
 import { categoryWords } from '../model/categoryWords';
 
-const PICKS = 3;
-/** How much likelier a swrl from a friend is to come up than anything else on the list. */
-const SWRLED_WEIGHT = 3;
 
 const sheet = document.getElementById('pickSheet');
 const backdrop = document.getElementById('pickSheetBackdrop');

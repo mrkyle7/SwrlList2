@@ -423,6 +423,46 @@
             </div>
             <p class="settingsNote">The round button at the bottom right on phones and tablets, for adding something quickly.</p>
           </div>
+          <div id="apiTokensSection" class="friendsSection">
+            <h2 class="friendsHeading settingsHeading"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M16 7l3 3M14 9l2 2"/></svg>AI &amp; API tokens</h2>
+            <div id="apiTokenList" class="settingsOptions" aria-live="polite">
+              <div class="settingsRow"><span class="settingsOptionText"><span class="settingsOptionHint">Loading your tokens…</span></span></div>
+            </div>
+            <p class="settingsNote">A token lets an AI assistant work with your list for you, through Swrl List's MCP server at <span class="apiTokenUrl">https://swrl-list.com/mcp</span>. Anyone who has a token can do what it allows: keep it secret, and revoke it if it gets out.</p>
+            <div id="apiTokenMade" class="apiTokenMade hidden" role="status">
+              <p class="apiTokenMadeTitle">Copy your token now. You won't see it again.</p>
+              <div class="apiTokenValueRow">
+                <code id="apiTokenValue" class="apiTokenValue"></code>
+                <button type="button" id="apiTokenCopy" class="settingsRefresh">Copy</button>
+              </div>
+              <p class="settingsNote">In your assistant, add an MCP server with the address above and this token as a Bearer token (the Authorization header).</p>
+              <button type="button" id="apiTokenDone" class="settingsRefresh apiTokenDone">Done</button>
+            </div>
+            <form id="apiTokenForm" class="apiTokenForm" autocomplete="off">
+              <h3 class="apiTokenFormTitle">Make a token</h3>
+              <label class="apiTokenLabel" for="apiTokenName">Name</label>
+              <input type="search" id="apiTokenName" class="apiTokenName" maxlength="60" enterkeyhint="done" placeholder="For example, My assistant" required>
+              <fieldset class="apiTokenScopes">
+                <legend class="apiTokenLabel">What it may do</legend>
+                <div class="settingsOptions">
+                  <label class="settingsOption">
+                    <input type="checkbox" name="apiTokenScope" value="swrls:read" checked>
+                    <span class="settingsOptionText"><span class="settingsOptionTitle">See your list</span><span class="settingsOptionHint">Search, read your list and pick something for you</span></span>
+                  </label>
+                  <label class="settingsOption">
+                    <input type="checkbox" name="apiTokenScope" value="swrls:write">
+                    <span class="settingsOptionText"><span class="settingsOptionTitle">Add and change</span><span class="settingsOptionHint">Add to your list, mark as started, done or loved, and add notes</span></span>
+                  </label>
+                  <label class="settingsOption">
+                    <input type="checkbox" name="apiTokenScope" value="swrls:social">
+                    <span class="settingsOptionText"><span class="settingsOptionTitle">Swrl to friends</span><span class="settingsOptionHint">See your friends and send them recommendations</span></span>
+                  </label>
+                </div>
+              </fieldset>
+              <p id="apiTokenError" class="apiTokenError hidden" role="alert"></p>
+              <button type="submit" id="apiTokenCreate" class="apiTokenCreate">Make a token</button>
+            </form>
+          </div>
           <div id="appVersionSection" class="friendsSection">
             <h2 class="friendsHeading settingsHeading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.6"/><path d="M20 4v7h-7"/></svg>App version</h2>
             <div class="settingsOptions">

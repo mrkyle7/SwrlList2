@@ -7631,3 +7631,158 @@ body.imageViewerOpen {
     color: var(--text-muted);
     font-size: 14px;
 }
+
+/* AI & API tokens (Settings): my tokens as rows with Revoke, the form to make
+   one, and the new token, shown once, with Copy. */
+#settingsView .settingsOption input[type="checkbox"] {
+    border-radius: 6px;
+}
+
+#settingsView .settingsOption input[type="checkbox"]::before {
+    width: 14px;
+    height: 14px;
+    border-radius: 0;
+    background: #fff;
+    clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+}
+
+#settingsView .settingsOption input[type="checkbox"]:checked {
+    background: var(--swrl-pink-strong);
+}
+
+.apiTokenUrl {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+    color: #222222;
+}
+
+#settingsView .apiTokenForm,
+#settingsView .apiTokenMade {
+    margin: 14px 0 0;
+    padding: 16px;
+    border: 1px solid #e3e6ea;
+    border-radius: 16px;
+    background: #fff;
+}
+
+.apiTokenFormTitle {
+    margin: 0 0 12px;
+    color: #222222;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.apiTokenLabel {
+    display: block;
+    margin: 0 0 6px;
+    padding: 0;
+    color: #222222;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+#settingsView .apiTokenName {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 48px;
+    margin: 0 0 16px;
+    padding: 0 14px;
+    border: 1.5px solid #b8bec6;
+    border-radius: 12px;
+    background: #fff;
+    color: #222222;
+    font-family: inherit;
+    font-size: 16px;
+}
+
+#settingsView .apiTokenName:focus-visible {
+    outline: 3px solid var(--swrl-blue-strong);
+    outline-offset: 1px;
+}
+
+.apiTokenScopes {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}
+
+.apiTokenError {
+    margin: 12px 0 0;
+    color: #b71c1c;
+    font-size: 15px;
+}
+
+.apiTokenCreate {
+    min-height: 44px;
+    margin: 16px 0 0;
+    padding: 0 22px;
+    border: 0;
+    border-radius: 22px;
+    background: var(--swrl-pink-strong);
+    color: #fff;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.apiTokenCreate:hover {
+    background: #b3123f;
+}
+
+.apiTokenCreate:disabled {
+    opacity: 0.7;
+    cursor: default;
+}
+
+.apiTokenCreate:focus-visible {
+    outline: 3px solid var(--swrl-blue-strong);
+    outline-offset: 2px;
+}
+
+#settingsView .apiTokenMade {
+    border-color: var(--swrl-pink-strong);
+    background: #fff6f8;
+}
+
+.apiTokenMadeTitle {
+    margin: 0 0 12px;
+    color: #222222;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.apiTokenValueRow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.apiTokenValue {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid #e3e6ea;
+    border-radius: 10px;
+    background: #fff;
+    color: #222222;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 14px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+
+#settingsView .apiTokenMade .settingsNote {
+    margin: 12px 0 0;
+}
+
+.apiTokenDone {
+    margin-top: 14px;
+}
+
+#settingsView #apiTokenList .settingsRow + .settingsRow {
+    border-top: 1px solid #eceef1;
+}

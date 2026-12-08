@@ -8,6 +8,9 @@ const places = require('./serverlib/places');
 const datathistle = require('./serverlib/datathistle');
 const datathistleAuth = require('./serverlib/datathistleAuth');
 const spotify = require('./serverlib/spotify');
+const firebaseAdmin = require('./serverlib/firebaseAdmin');
+const tokens = require('./serverlib/auth');
+const mcp = require('./serverlib/mcp');
 
 const app = express();
 // Built by `npm run build` (webpack): www/ plus bundle.<hash>.js.
@@ -601,6 +604,35 @@ app.get('/api/v1/geek/:resource', function (req, res) {
     contentType: 'application/xml'
   });
 });
+
+// --- Personal access tokens and the MCP server ------------------------------------
+// The Settings screen makes, lists and revokes tokens with the signed-in
+// person's Firebase ID token (serverlib/auth.js); an assistant then calls /mcp
+// with one (serverlib/mcp.js). Only hashes are stored (apiTokens/{sha256}).
+// firebase-admin bypasses firestore.rules: those modules scope every read and
+// write to the token's own uid.
+app.use('/api/v1/tokens', tokens.tokenRoutes({
+  getDb: firebaseAdmin.getDb,
+  getAuth: firebaseAdmin.getAuth,
+  fieldValue: firebaseAdmin.fieldValue
+}));
+
+/** @type {any} */
+let swrlLib;
+app.use('/mcp', mcp.mcpRouter({
+  getDb: firebaseAdmin.getDb,
+  fieldValue: firebaseAdmin.fieldValue,
+  version: require('./package.json').version,
+  // the app's search and list logic, built by webpack from src/mcp/swrlLib.js;
+  // its /api/v1/... calls come back to this server over loopback
+  getLib: function () {
+    if (!swrlLib) {
+      swrlLib = require('./dist-server/swrlLib.cjs');
+      swrlLib.setApiBase('http://127.0.0.1:' + app.get('port'));
+    }
+    return swrlLib;
+  }
+}));
 
 app.use('/api', function (req, res) {
   res.status(404).json({ error: 'Not found' });

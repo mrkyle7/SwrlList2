@@ -81,14 +81,28 @@ hour. Locally stub `/api/v1/spotify/*` in Playwright.
 Searches need `TMDB_API_KEY`, `OMDB_API_KEY`, `BGG_API_TOKEN`, `DATATHISTLE_TOKEN` (plus `DATATHISTLE_REFRESH_TOKEN`), `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` in the
 environment.
 
+**MCP locally:** `/mcp` and `/api/v1/tokens` need firebase-admin credentials:
+run against the emulators (`FIRESTORE_EMULATOR_HOST=127.0.0.1:8085
+FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 npm start` after `npm run
+build:emulators`), make a token on Settings, then POST JSON-RPC to
+`http://localhost:8080/mcp` with `Authorization: Bearer swrl_pat_...` and
+`Accept: application/json, text/event-stream`. Without `dist-server/` (no
+build) `/mcp` answers 503.
+
 `www/index.html` has `<base href="/">`: every asset URL in the page and in
 `src/` is relative (`img/...`) and resolves from the root on deep links. Keep
 it.
 
 ## Build pieces
 
-- `webpack.config.js` - two builds: the app (`bundle.<contenthash>.js`) and the push
-  service worker (`firebase-messaging-sw.js`, loaded into `sw.js` with `importScripts`). Its `hashedShell` plugin renames
+- `webpack.config.js` - three builds: the app (`bundle.<contenthash>.js`), the push
+  service worker (`firebase-messaging-sw.js`, loaded into `sw.js` with `importScripts`),
+  and `server-lib`: `src/mcp/swrlLib.js` as `dist-server/swrlLib.cjs` (target node,
+  CommonJS, not minified, never served) for the MCP tools. In that bundle only,
+  webpack's `ProvidePlugin` swaps every free `fetch` for `src/mcp/loopbackFetch.js`,
+  so the app's relative `/api/v1/...` calls go back to the same server over
+  `http://127.0.0.1:$PORT` (same keys, caches and daily caps); nothing in
+  `src/mcp/swrlLib.js`'s imports may touch the DOM at load. Its `hashedShell` plugin renames
   `www/css/index.css` to `css/index.<hash>.css`, points `index.html` at both
   hashed files, and writes this build's id and files into `sw.js` (the
   `'__BUILD__'` and `'__SHELL_FILES__'` placeholders). The build fails if
@@ -98,8 +112,10 @@ it.
   `style-loader`/`css-loader`, fonts (`@fontsource/raleway`) emitted to
   `dist/fonts/`, `www/` copied as-is.
 - `Dockerfile` - stage 1 `npm ci && npm run build`; stage 2 is
-  `node:24-slim` with only the runtime dependency (`express`) and `dist/`.
-  Everything else in `package.json` is a devDependency because it is bundled.
+  `node:24-slim` with the runtime dependencies (`express`, `compression`,
+  `firebase-admin`, `@modelcontextprotocol/sdk`, `zod`), `serverlib/`, `dist/`
+  and `dist-server/`. Everything else in `package.json` is a devDependency
+  because it is bundled.
 - `www/sw.js` - app-shell service worker: **one cache per build, and the app
   opens from it** (`swrl-shell-<build>`). Installing downloads the page and the
   hashed bundle and stylesheet (it fails without them, so a broken deploy

@@ -4,6 +4,8 @@ const webpack = require('webpack');
 const CopyPlugin = require('copy-webpack-plugin');
 
 const dist = path.resolve(__dirname, 'dist');
+// Not served: the server's copy of the app's logic, for the MCP tools.
+const distServer = path.resolve(__dirname, 'dist-server');
 
 // Builds the whole site into dist/: the static files from www/, the app
 // (bundle.<hash>.js), the stylesheet renamed css/index.<hash>.css, and the
@@ -132,6 +134,24 @@ module.exports = (env = {}) => {
         filename: 'firebase-messaging-sw.js'
       },
       plugins: [define]
+    },
+    {
+      // The app's searches, list logic and write shapes for serverlib/mcp.js
+      // (src/mcp/swrlLib.js). Every `fetch` in it becomes loopbackFetch, so the
+      // app's relative /api/v1/... calls reach this same server.
+      name: 'server-lib',
+      target: 'node',
+      entry: './src/mcp/swrlLib.js',
+      output: {
+        path: distServer,
+        filename: 'swrlLib.cjs',
+        library: { type: 'commonjs2' }
+      },
+      optimization: { minimize: false },
+      plugins: [
+        define,
+        new webpack.ProvidePlugin({ fetch: [path.resolve(__dirname, 'src/mcp/loopbackFetch.js'), 'loopbackFetch'] })
+      ]
     }
   ];
 };
