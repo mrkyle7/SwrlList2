@@ -190,3 +190,14 @@ resource "google_project_iam_member" "run_uses_places" {
   role    = "roles/serviceusage.serviceUsageConsumer"
   member  = "serviceAccount:${google_service_account.run.email}"
 }
+
+# MCP (/mcp) and the access tokens behind it: server.js reads and writes
+# Firestore as the runtime service account with firebase-admin
+# (serverlib/firebaseAdmin.js): the apiTokens collection, and the token
+# owner's own list. The admin SDK bypasses firestore.rules, so the server
+# scopes every query to the token's uid itself (serverlib/mcp.js).
+resource "google_project_iam_member" "run_uses_firestore" {
+  project = var.project
+  role    = "roles/datastore.user"
+  member  = "serviceAccount:${google_service_account.run.email}"
+}

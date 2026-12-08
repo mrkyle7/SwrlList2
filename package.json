@@ -1,6 +1,6 @@
 {
     "name": "swrllist2",
-    "version": "3.42.0",
+    "version": "3.43.0",
     "private": true,
     "description": "Remember and recommend what you should watch, read, listen to or play",
     "author": "Kyle Harrison",
@@ -10,7 +10,7 @@
         "node": ">=24"
     },
     "scripts": {
-        "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
+        "clean": "node -e \"for (const d of ['dist', 'dist-server']) require('fs').rmSync(d, { recursive: true, force: true })\"",
         "build": "npm run clean && webpack --mode production",
         "build:emulators": "npm run clean && webpack --mode production --env emulators",
         "dev": "webpack --mode development --watch",
@@ -20,8 +20,11 @@
         "test:rules": "npx --yes firebase-tools@15 emulators:exec --only firestore --project swrl-rules-test \"vitest run --dir test-rules\""
     },
     "dependencies": {
+        "@modelcontextprotocol/sdk": "^1.32.2",
         "compression": "^1.8.2",
-        "express": "^5.3.0"
+        "express": "^5.3.0",
+        "firebase-admin": "^14.6.0",
+        "zod": "^4.6.7"
     },
     "devDependencies": {
         "@firebase/rules-unit-testing": "^6.0.0",

@@ -1,7 +1,7 @@
 # Swrl List web app for Cloud Run.
 #
 # Stage 1 builds the site with webpack; stage 2 serves dist/ with Express and
-# carries only the runtime dependency (express).
+# carries only the runtime dependencies (express, compression, firebase-admin, the MCP SDK, zod).
 #
 # Base images come from mirror.gcr.io (Google's Docker Hub mirror) so builds
 # are not subject to Docker Hub pull rate limits.
@@ -25,6 +25,8 @@ RUN npm ci --omit=dev
 COPY server.js ./
 COPY serverlib ./serverlib
 COPY --from=build /app/dist ./dist
+# the app's search and list logic for the MCP tools (src/mcp/swrlLib.js)
+COPY --from=build /app/dist-server ./dist-server
 USER node
 EXPOSE 8080
 CMD ["node", "server.js"]

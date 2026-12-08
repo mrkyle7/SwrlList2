@@ -568,3 +568,27 @@ describe('unread reply markers', () => {
         await assertFails(setDoc(doc(as('owner'), 'swrlers/bob/unreadReplies/r2'), { recommendationID: 'r2' }));
     });
 });
+
+describe('apiTokens and the MCP scratch data', () => {
+    const hash = 'a'.repeat(64);
+    beforeEach(async () => {
+        await env.withSecurityRulesDisabled(async (context) => {
+            const db = context.firestore();
+            await setDoc(doc(db, `apiTokens/${hash}`), { uid: 'owner', label: 'Assistant', scopes: ['swrls:read'], revoked: false });
+            await setDoc(doc(db, 'swrlers/owner/mcp/searchResults'), { results: [] });
+        });
+    });
+    it('no client reads, lists or writes tokens, not even their owner', async () => {
+        for (const db of [as('owner'), as('bob'), anon(), signedOut()]) {
+            await assertFails(getDoc(doc(db, `apiTokens/${hash}`)));
+            await assertFails(getDocs(query(collection(db, 'apiTokens'), where('uid', '==', 'owner'))));
+            await assertFails(setDoc(doc(db, `apiTokens/${'b'.repeat(64)}`), { uid: 'owner', scopes: ['swrls:read'], revoked: false }));
+            await assertFails(updateDoc(doc(db, `apiTokens/${hash}`), { revoked: true }));
+            await assertFails(deleteDoc(doc(db, `apiTokens/${hash}`)));
+        }
+    });
+    it('no client reads or writes the MCP search results', async () => {
+        await assertFails(getDoc(doc(as('owner'), 'swrlers/owner/mcp/searchResults')));
+        await assertFails(setDoc(doc(as('owner'), 'swrlers/owner/mcp/searchResults'), { results: [] }));
+    });
+});

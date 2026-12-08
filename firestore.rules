@@ -258,6 +258,17 @@ service cloud.firestore {
       allow delete: if isSignedIn() && request.auth.uid == resource.data.from;
     }
 
+    // ---------------------------------------------------------------------
+    // apiTokens/{sha256}: personal access tokens for the MCP server (/mcp).
+    // Only server.js reads and writes them, with firebase-admin (which
+    // bypasses these rules); no client may, not even the owner. The same goes
+    // for swrlers/{uid}/mcp/*, the MCP tools' own scratch data, which falls
+    // to the catch-all below.
+    // ---------------------------------------------------------------------
+    match /apiTokens/{tokenHash} {
+      allow read, write: if false;
+    }
+
     // Everything else is denied.
     match /{document=**} {
       allow read, write: if false;

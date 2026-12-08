@@ -3,6 +3,7 @@
 .claude
 node_modules
 dist
+dist-server
 functions
 terraform
 test

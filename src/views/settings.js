@@ -16,6 +16,8 @@ import { showToasterMessage } from '../components/toaster';
 import { latestVersion, refreshApp } from '../components/updateCheck';
 import { shortVersion } from '../model/update';
 import { emailAuthErrorMessage, signsInWithPasswordOnly } from '../model/emailAuth';
+import { createApiToken, listApiTokens, revokeApiToken } from '../actions/apiTokens';
+import { tokenHint } from '../model/apiTokens';
 
 export class Settings extends UIView {
     /**
@@ -62,6 +64,28 @@ const deletePassword = document.getElementById('deleteAccountPassword');
 // @ts-ignore
 const refreshButton = document.getElementById('appRefresh');
 
+const tokenList = document.getElementById('apiTokenList');
+/** @type {HTMLFormElement} */
+// @ts-ignore
+const tokenForm = document.getElementById('apiTokenForm');
+/** @type {HTMLInputElement} */
+// @ts-ignore
+const tokenName = document.getElementById('apiTokenName');
+/** @type {NodeListOf<HTMLInputElement>} */
+const tokenScopes = document.querySelectorAll('input[name="apiTokenScope"]');
+/** @type {HTMLButtonElement} */
+// @ts-ignore
+const tokenCreate = document.getElementById('apiTokenCreate');
+const tokenError = document.getElementById('apiTokenError');
+const tokenMade = document.getElementById('apiTokenMade');
+const tokenValue = document.getElementById('apiTokenValue');
+/** @type {HTMLButtonElement} */
+// @ts-ignore
+const tokenCopy = document.getElementById('apiTokenCopy');
+/** @type {HTMLButtonElement} */
+// @ts-ignore
+const tokenDone = document.getElementById('apiTokenDone');
+
 let bound = false;
 /** Bumped on every show/destroy so a late answer for an old visit is dropped. */
 let visit = 0;
@@ -84,6 +108,8 @@ function showSettings(firestore, stateController) {
 
     hideConfirmation();
     showAppVersion(thisVisit);
+    hideMadeToken();
+    showTokens(thisVisit);
     // the default is read with my entries; wait so the radio is not shown wrongly
     setRadios(undefined);
     setLayoutRadios(undefined);
@@ -110,6 +136,8 @@ function destroySettings() {
     visit++;
     settingsView.classList.add('hidden');
     hideConfirmation();
+    // a new token is shown once: never left on a screen that is gone
+    hideMadeToken();
 }
 
 /**
@@ -159,6 +187,158 @@ function bind(firestore, stateController) {
         if (!deleteConfirmButton.disabled) removeAccount(firestore, stateController);
     });
     deleteConfirmButton.addEventListener('click', () => removeAccount(firestore, stateController));
+    tokenForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        makeToken();
+    });
+    tokenName.addEventListener('input', () => tokenError.classList.add('hidden'));
+    tokenScopes.forEach(box => box.addEventListener('change', () => tokenError.classList.add('hidden')));
+    tokenCopy.addEventListener('click', copyToken);
+    tokenDone.addEventListener('click', () => {
+        hideMadeToken();
+        tokenName.focus();
+    });
+}
+
+/**
+ * My tokens (never the tokens themselves), each with Revoke.
+ *
+ * @param {number} thisVisit
+ */
+function showTokens(thisVisit) {
+    listApiTokens()
+        .then(tokens => {
+            if (visit !== thisVisit) return;
+            while (tokenList.firstChild) tokenList.removeChild(tokenList.firstChild);
+            if (tokens.length === 0) {
+                tokenList.appendChild(tokenRow('No tokens yet', 'Make one below to connect an AI assistant.'));
+                return;
+            }
+            const now = new Date();
+            tokens.forEach(token => {
+                const row = tokenRow(token.label, tokenHint(token, now));
+                const revoke = document.createElement('button');
+                revoke.type = 'button';
+                revoke.className = 'settingsRefresh apiTokenRevoke';
+                revoke.textContent = 'Revoke';
+                revoke.setAttribute('aria-label', `Revoke ${token.label}`);
+                revoke.addEventListener('click', () => revokeToken(token.id, token.label, revoke, thisVisit));
+                row.appendChild(revoke);
+                tokenList.appendChild(row);
+            });
+        })
+        .catch(error => {
+            if (visit !== thisVisit) return;
+            console.error('Could not load the API tokens');
+            console.error(error);
+            while (tokenList.firstChild) tokenList.removeChild(tokenList.firstChild);
+            tokenList.appendChild(tokenRow("Couldn't load your tokens", 'Check your connection and open Settings again.'));
+        });
+}
+
+/**
+ * @param {string} title
+ * @param {string} hint
+ * @return {HTMLElement}
+ */
+function tokenRow(title, hint) {
+    const row = document.createElement('div');
+    row.className = 'settingsRow';
+    const text = document.createElement('span');
+    text.className = 'settingsOptionText';
+    const name = document.createElement('span');
+    name.className = 'settingsOptionTitle';
+    name.textContent = title;
+    const small = document.createElement('span');
+    small.className = 'settingsOptionHint';
+    small.textContent = hint;
+    text.append(name, small);
+    row.appendChild(text);
+    return row;
+}
+
+/**
+ * Revokes a token, after asking: an assistant using it stops working at once.
+ *
+ * @param {string} id
+ * @param {string} label
+ * @param {HTMLButtonElement} button
+ * @param {number} thisVisit
+ */
+function revokeToken(id, label, button, thisVisit) {
+    if (!window.confirm(`Revoke “${label}”? Anything using it stops working at once.`)) return;
+    button.disabled = true;
+    button.textContent = 'Revoking…';
+    revokeApiToken(id)
+        .then(() => {
+            showToasterMessage(`Revoked ${label}`);
+            if (visit === thisVisit) showTokens(thisVisit);
+        })
+        .catch(error => {
+            console.error(error);
+            showToasterMessage(`Couldn't revoke ${label}`);
+            button.disabled = false;
+            button.textContent = 'Revoke';
+        });
+}
+
+function makeToken() {
+    const label = tokenName.value.trim().replace(/\s+/g, ' ');
+    const scopes = [...tokenScopes].filter(box => box.checked).map(box => box.value);
+    if (!label) return showTokenError('Give the token a name, so you know which is which.');
+    if (scopes.length === 0) return showTokenError('Choose at least one thing it may do.');
+    const thisVisit = visit;
+    tokenCreate.disabled = true;
+    tokenCreate.textContent = 'Making…';
+    createApiToken(label, scopes)
+        .then(made => {
+            if (visit !== thisVisit) return;
+            tokenValue.textContent = made.token;
+            tokenMade.classList.remove('hidden');
+            tokenForm.classList.add('hidden');
+            tokenName.value = '';
+            tokenCopy.textContent = 'Copy';
+            tokenCopy.focus();
+            showTokens(thisVisit);
+        })
+        .catch(error => {
+            console.error(error);
+            if (visit === thisVisit) showTokenError(error.message || "Couldn't make the token. Try again.");
+        })
+        .finally(() => {
+            tokenCreate.disabled = false;
+            tokenCreate.textContent = 'Make a token';
+        });
+}
+
+/** @param {string} words */
+function showTokenError(words) {
+    tokenError.textContent = words;
+    tokenError.classList.remove('hidden');
+}
+
+function copyToken() {
+    navigator.clipboard.writeText(tokenValue.textContent)
+        .then(() => {
+            tokenCopy.textContent = 'Copied';
+            showToasterMessage('Token copied');
+        })
+        .catch(() => {
+            // no clipboard (an old browser or plain http): select it, to copy by hand
+            const range = document.createRange();
+            range.selectNodeContents(tokenValue);
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+            showToasterMessage('Select the token and copy it');
+        });
+}
+
+function hideMadeToken() {
+    tokenValue.textContent = '';
+    tokenMade.classList.add('hidden');
+    tokenForm.classList.remove('hidden');
+    tokenError.classList.add('hidden');
 }
 
 /**

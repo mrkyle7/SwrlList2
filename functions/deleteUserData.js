@@ -31,7 +31,7 @@ async function commitInBatches(db, ops) {
  *
  * - their friends' mirror docs (explicitly, as well as through `friendRemoved`)
  * - friend requests sent or received
- * - messaging tokens and saved searches
+ * - messaging tokens, saved searches and personal access tokens (apiTokens)
  * - recommendations they sent (and the id on the shared swrl), with their
  *   replies, and their place (and conversation) among the receivers of others
  * - their uid in the legacy arrays on `swrls`
@@ -63,8 +63,8 @@ async function deleteUserData(db, FieldValue, uid) {
     await commitInBatches(db, [...requestRefs.values()].map(ref => batch => batch.delete(ref)));
     counts['friend requests'] = requestRefs.size;
 
-    // devices, saved searches and links shared outside the app
-    for (const [collection, name, field] of [['messagingtokens', 'messaging tokens', 'uid'], ['savedsearches', 'saved searches', 'uid'], ['shares', 'shared links', 'from']]) {
+    // devices, saved searches, links shared outside the app and access tokens for assistants (/mcp)
+    for (const [collection, name, field] of [['messagingtokens', 'messaging tokens', 'uid'], ['savedsearches', 'saved searches', 'uid'], ['shares', 'shared links', 'from'], ['apiTokens', 'access tokens', 'uid']]) {
         const found = await db.collection(collection).where(field, '==', uid).get();
         await commitInBatches(db, found.docs.map(item => batch => batch.delete(item.ref)));
         counts[name] = found.size;

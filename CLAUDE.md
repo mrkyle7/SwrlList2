@@ -43,6 +43,7 @@ src/
   search/         per-category search strategies (watch/read/listen/play/eat/go)
   utils/          swipe, zip, property checker
   views/          DOM-rendering views; orchestrated by views/stateController.js
+  mcp/            swrlLib.js: the app's searches and list logic, bundled for the server's MCP tools (never DOM)
   index.js        entry point — starts the app on DOM ready
 
 www/              static files: index.html, css, images, manifest, service workers
@@ -51,13 +52,16 @@ test-rules/       Vitest tests of firestore.rules against the Firestore emulator
 functions/        Firebase Cloud Functions + their tests
 scripts/          one-off helpers (migrate-list-entries.js, migrate-music-ids.js, Auth authorised domains, ...)
 docs/             design notes; friends-and-visibility-plan.md is the spec and the owner's rollout checklist;
+                  mcp.md: the MCP server for AI assistants (tools, scopes, security, owner steps);
                   user-journeys.md lists every screen a change may have to reach;
                   quick-add.md: the fastest ways to add a swrl (shortcuts, sharing, the iOS Shortcut)
 firestore.rules   security rules (applied by hand in the console, not by CI)
 firestore.indexes.json  the few indexes the new queries need (added by hand in the console)
 firebase.emulators.json emulator config (auth, firestore with the rules, functions)
 server.js         Express server used on Cloud Run (static app + third-party API proxies)
-serverlib/        server.js's tested helpers: Google Places, Data Thistle and Spotify requests, daily caps, token handling (CommonJS)
+serverlib/        server.js's tested helpers: Google Places, Data Thistle and Spotify requests, daily caps, token handling (CommonJS);
+                  auth.js (personal access tokens), mcp.js (the /mcp MCP server), firebaseAdmin.js
+dist-server/      built, not served: swrlLib.cjs, src/mcp/swrlLib.js for serverlib/mcp.js (webpack's third build)
 webpack.config.js builds www/ + src/ into dist/
 Dockerfile        Cloud Run image: webpack build → Express
 terraform/        all GCP infrastructure, applied by GitHub Actions (see terraform/README.md)
@@ -67,6 +71,17 @@ terraform/        all GCP infrastructure, applied by GitHub Actions (see terrafo
 `swrlers/{uid}/listEntries/{swrlID}` (flags, visibility). The shared
 `swrls/{id}` doc holds details and anonymous counts only, never uids; the
 counts are written by Cloud Functions. Details in the `swrl-firebase` skill.
+
+**MCP:** `/mcp` (`serverlib/mcp.js`) is a Model Context Protocol server
+(stateless Streamable HTTP) for a person's own AI assistant, authenticated by a
+personal access token `Authorization: Bearer swrl_pat_<64 hex>` made on
+Settings → AI & API tokens (`/api/v1/tokens`, `serverlib/auth.js`, which takes
+a Firebase ID token and refuses anonymous users). Tokens are stored only as
+their SHA-256: `apiTokens/{sha256}` = `{ uid, label, scopes, createdAt,
+lastUsedAt, revoked }`, scopes `swrls:read` / `swrls:write` / `swrls:social`.
+Tools: `search_media`, `get_my_list`, `pick_three_for_me` (read),
+`add_swrl`, `update_swrl_status` (write), `list_friends`, `swrl_to_friend`
+(social, `destructiveHint`). Spec and owner steps: `docs/mcp.md`.
 
 **Pipeline:** user input → `actions/*` → Firestore write → `listeners/*`
 `onSnapshot` → update in-memory caches → `State` → `StateController.changeState`
@@ -142,6 +157,13 @@ counts are written by Cloud Functions. Details in the `swrl-firebase` skill.
   refuse them); per-user state goes in `listEntries`. Clients never write the
   count fields. The public `swrlers/{uid}` profile never holds an email.
 - **Friend search is by display name only**; never match or show email.
+- **The server's Firestore access (firebase-admin) bypasses `firestore.rules`.**
+  Everything in `serverlib/auth.js` and `serverlib/mcp.js` builds its paths
+  from the token's own uid (`pathsFor(ctx.uid)`); never add a tool input that
+  names a uid, never take swrl details from a tool's input (`add_swrl` saves
+  only what `search_media` found or what is already saved), and check swrl ids
+  against `SWRL_ID` before they go in a path. Only token hashes are stored;
+  no client may read or write `apiTokens` (rules deny it).
 - **`firestore.rules` and the indexes are applied by hand** in the Firebase
   console; CI only deploys functions. Change rules with a test in `test-rules/`
   and say in the PR that someone has to publish them.
