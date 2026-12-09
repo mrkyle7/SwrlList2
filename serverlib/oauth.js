@@ -164,6 +164,20 @@ function describeClient(client, config) {
  */
 async function createProvider(config, deps) {
   const { Provider, interactionPolicy, errors } = await import('oidc-provider');
+
+  /**
+   * Poppy 4.7: a Poppy agent asking for no scope, or one we do not offer, is refused (invalid_scope),
+   * on Direct Sign-In (the redirect) and on Device Sign-In (at /device/auth, before any code is shown).
+   * Public MCP clients may leave scope out and get the least (swrls:read).
+   * @param {any} ctx
+   */
+  function checkPoppyScopes(ctx) {
+    if (!ctx.oidc.client || ctx.oidc.client.clientAuthMethod !== 'private_key_jwt') return;
+    const asked = String(ctx.oidc.params.scope || '').split(' ').filter(Boolean).filter(scope => scope !== 'offline_access');
+    if (asked.length === 0 || asked.some(scope => !scopesLib.SCOPES.includes(scope))) {
+      throw new errors.InvalidScope('ask for one or more of: ' + scopesLib.SCOPES.join(' '));
+    }
+  }
   if (config.jwksError) throw new Error(config.jwksError);
   if (config.jwks.length === 0) throw new Error('OAUTH_JWKS is not set (make keys with scripts/generate-oauth-keys.js)');
   if (config.cookieKeys.length === 0) throw new Error('OAUTH_COOKIE_KEYS is not set (make keys with scripts/generate-oauth-keys.js)');
@@ -225,14 +239,7 @@ async function createProvider(config, deps) {
     interactions: {
       policy,
       url: (ctx, interaction) => {
-        // Poppy 4.7: a Poppy agent asking for no scope, or one we do not offer, is refused (invalid_scope).
-        // Public MCP clients may leave scope out and get the least (swrls:read).
-        if (ctx.oidc.client && ctx.oidc.client.clientAuthMethod === 'private_key_jwt') {
-          const asked = String(ctx.oidc.params.scope || '').split(' ').filter(Boolean).filter(scope => scope !== 'offline_access');
-          if (asked.length === 0 || asked.some(scope => !scopesLib.SCOPES.includes(scope))) {
-            throw new errors.InvalidScope('ask for one or more of: ' + scopesLib.SCOPES.join(' '));
-          }
-        }
+        checkPoppyScopes(ctx);
         return `/connect/${interaction.uid}`;
       }
     },
@@ -277,6 +284,10 @@ async function createProvider(config, deps) {
       },
       deviceFlow: {
         enabled: true,
+        deviceInfo: ctx => {
+          checkPoppyScopes(ctx);
+          return { ip: ctx.ip, ua: ctx.get('user-agent') };
+        },
         charset: 'base-20',
         mask: '****-****',
         userCodeInputSource: async (ctx, form, out, err) => {

@@ -71,6 +71,18 @@ Personal Agent Protocol), with no token to copy. The authorization server is
   `version_unsupported`; a 401 with no token names the scope needed
   (`scope="swrls:read"`, or the called tool's). `test/oauth.test.js` runs a
   `private_key_jwt` agent from sign-in through refresh to `/mcp`.
+- Device Sign-In applies the same scope rule (3.47.0): a Poppy agent asking for
+  no or unknown scopes gets `invalid_scope` from `/oauth/device/auth`, before any
+  code is shown.
+- **Poppy Sessions** (3.47.0): a Session is (agent, `sid`, the agent's user ID).
+  The first request with a new one starts it, stored as
+  `oauthArtifacts/PoppySession:<sha256>` with `accountId`, `clientId`,
+  `lastUsedAt`, `ended`, `expiresAt` (same TTL policy). It ends after 24 hours
+  without use; using it with another account's token ends it at once (5.4).
+  Either way the answer is 400 `session_ended`, remembered for 7 days, and the
+  agent starts a new `sid`. Records are cached per instance for a minute and
+  `lastUsedAt` is written at most every 10 minutes. Account deletion removes them
+  (by `accountId`).
 - Limits per minute: 120 per grant or token, 120 per Poppy session, 1000 per
   agent, 300 per person (in memory, per instance).
 - **Discovery** (3.46.0, `serverlib/discovery.js`): public, GET, CORS `*`, and

@@ -25,6 +25,23 @@ const auth = require('./auth');
 const adapterLib = require('./oauthAdapter');
 const { createSessionVerifier, SessionError } = require('./poppySession');
 
+const nodeCrypto = require('crypto');
+
+/**
+ * Poppy Sessions (5.3-5.5). A Session is (agent, sid, the agent's user ID). The
+ * first request with a new one starts it; we remember it in oauthArtifacts as
+ * PoppySession:<hash> with the account it acts for. It ends after a day without
+ * use, and the ending is remembered for a week (then TTL deletes it and the sid
+ * may start afresh, which the spec allows). A Session used with another
+ * account's access token is refused as session_ended (5.4), so the agent starts
+ * a new one rather than mixing two accounts in one Session.
+ */
+const SESSION_IDLE_MS = 24 * 60 * 60 * 1000;
+const SESSION_REMEMBER_MS = 7 * 24 * 60 * 60 * 1000;
+const SESSION_TOUCH_MS = 10 * 60 * 1000;
+const SESSION_CACHE_MS = 60 * 1000;
+const SESSION_CACHE_MAX = 1000;
+
 const JWT_PATTERN = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 const GRANT_ID = /^[A-Za-z0-9_-]{20,64}$/;
 const PRIVATE_MEMBERS = ['d', 'p', 'q', 'dp', 'dq', 'qi', 'k', 'oth'];
@@ -136,6 +153,51 @@ function createMcpAuth(deps) {
     return { grant: grantData, info: infoData.payload || {} };
   }
 
+  /** @type {Map<string, {record: any, at: number}>} */
+  const sessionCache = new Map();
+
+  /**
+   * Starts, continues or refuses a Poppy Session.
+   * @param {{clientId: string, sid: string, sub: string, uid: string}} key
+   * @returns {Promise<'ok' | 'ended'>}
+   */
+  async function sessionState(key) {
+    const id = nodeCrypto.createHash('sha256').update([key.clientId, key.sid, key.sub].join('\n')).digest('base64url');
+    const ref = deps.getDb().doc(`${adapterLib.COLLECTION}/${adapterLib.docId('PoppySession', id)}`);
+    const nowMs = now();
+    const cached = sessionCache.get(id);
+    let record = cached && nowMs - cached.at < SESSION_CACHE_MS ? cached.record : undefined;
+    if (!record) {
+      const snapshot = await ref.get();
+      record = snapshot.exists ? snapshot.data() : null;
+    }
+    const remember = (/** @type {any} */ value) => {
+      sessionCache.set(id, { record: value, at: nowMs });
+      while (sessionCache.size > SESSION_CACHE_MAX) sessionCache.delete(sessionCache.keys().next().value);
+    };
+    const expiresAt = (/** @type {number} */ from) => new Date(from + SESSION_IDLE_MS + SESSION_REMEMBER_MS);
+    if (!record) {
+      record = { model: 'PoppySession', id, accountId: key.uid, clientId: key.clientId, lastUsedAt: nowMs, ended: false, expiresAt: expiresAt(nowMs) };
+      await ref.set(record);
+      remember(record);
+      return 'ok';
+    }
+    if (record.ended) return 'ended';
+    if (record.accountId !== key.uid || nowMs - record.lastUsedAt > SESSION_IDLE_MS) {
+      record = { ...record, ended: true, expiresAt: new Date(nowMs + SESSION_REMEMBER_MS) };
+      // the ending is remembered whatever the account, so the sid cannot be taken over by switching accounts
+      await ref.set(record);
+      remember(record);
+      return 'ended';
+    }
+    if (nowMs - record.lastUsedAt > SESSION_TOUCH_MS) {
+      record = { ...record, lastUsedAt: nowMs, expiresAt: expiresAt(nowMs) };
+      await ref.set(record);
+    }
+    remember(record);
+    return 'ok';
+  }
+
   /** The middleware: sets req.uid, req.scopes, req.tokenId, req.clientId, req.sid and req.viaOAuth. */
   async function middleware(req, res, next) {
     const token = (/^Bearer +(\S+)$/i.exec(String(req.headers.authorization || '')) || [])[1];
@@ -168,6 +230,8 @@ function createMcpAuth(deps) {
           method: req.method, accessToken: token, clientId: claims.client_id
         });
         req.sid = session.sid;
+        const state = await sessionState({ clientId: claims.client_id, sid: session.sid, sub: session.sub, uid: claims.sub });
+        if (state !== 'ok') return res.status(400).json({ error: 'session_ended' });
       } catch (error) {
         if (!(error instanceof SessionError)) {
           console.error('Poppy-Session check failed: ' + error.message);
