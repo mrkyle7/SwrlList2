@@ -31,7 +31,8 @@ async function commitInBatches(db, ops) {
  *
  * - their friends' mirror docs (explicitly, as well as through `friendRemoved`)
  * - friend requests sent or received
- * - messaging tokens, saved searches and personal access tokens (apiTokens)
+ * - messaging tokens, saved searches, personal access tokens (apiTokens) and
+ *   OAuth sign-ins of AI agents (oauthArtifacts, by accountId)
  * - recommendations they sent (and the id on the shared swrl), with their
  *   replies, and their place (and conversation) among the receivers of others
  * - their uid in the legacy arrays on `swrls`
@@ -63,8 +64,9 @@ async function deleteUserData(db, FieldValue, uid) {
     await commitInBatches(db, [...requestRefs.values()].map(ref => batch => batch.delete(ref)));
     counts['friend requests'] = requestRefs.size;
 
-    // devices, saved searches, links shared outside the app and access tokens for assistants (/mcp)
-    for (const [collection, name, field] of [['messagingtokens', 'messaging tokens', 'uid'], ['savedsearches', 'saved searches', 'uid'], ['shares', 'shared links', 'from'], ['apiTokens', 'access tokens', 'uid']]) {
+    // devices, saved searches, links shared outside the app, access tokens for assistants (/mcp)
+    // and the agents they connected with OAuth (grants, tokens, sessions: oauthArtifacts)
+    for (const [collection, name, field] of [['messagingtokens', 'messaging tokens', 'uid'], ['savedsearches', 'saved searches', 'uid'], ['shares', 'shared links', 'from'], ['apiTokens', 'access tokens', 'uid'], ['oauthArtifacts', 'agent sign-ins', 'accountId']]) {
         const found = await db.collection(collection).where(field, '==', uid).get();
         await commitInBatches(db, found.docs.map(item => batch => batch.delete(item.ref)));
         counts[name] = found.size;

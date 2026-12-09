@@ -569,6 +569,24 @@ describe('unread reply markers', () => {
     });
 });
 
+describe('oauthArtifacts (the OAuth server\'s own records)', () => {
+    const id = encodeURIComponent('Grant:abc123');
+    beforeEach(async () => {
+        await env.withSecurityRulesDisabled(async (context) => {
+            await setDoc(doc(context.firestore(), `oauthArtifacts/${id}`), { model: 'Grant', accountId: 'owner', payload: { clientId: 'https://agent.example.com/c.json' } });
+        });
+    });
+    it('no client reads, lists, writes or deletes them, not even the person they belong to', async () => {
+        for (const db of [as('owner'), as('bob'), anon(), signedOut()]) {
+            await assertFails(getDoc(doc(db, `oauthArtifacts/${id}`)));
+            await assertFails(getDocs(query(collection(db, 'oauthArtifacts'), where('accountId', '==', 'owner'))));
+            await assertFails(setDoc(doc(db, `oauthArtifacts/${encodeURIComponent('Grant:mine')}`), { model: 'Grant', accountId: 'owner' }));
+            await assertFails(updateDoc(doc(db, `oauthArtifacts/${id}`), { accountId: 'bob' }));
+            await assertFails(deleteDoc(doc(db, `oauthArtifacts/${id}`)));
+        }
+    });
+});
+
 describe('apiTokens and the MCP scratch data', () => {
     const hash = 'a'.repeat(64);
     beforeEach(async () => {

@@ -41,12 +41,37 @@ variable "map_domain" {
 
 variable "secrets" {
   type        = list(string)
-  default     = ["TMDB_API_KEY", "OMDB_API_KEY", "BGG_API_TOKEN", "DATATHISTLE_TOKEN", "SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_SECRET"]
+  default     = ["TMDB_API_KEY", "OMDB_API_KEY", "BGG_API_TOKEN", "DATATHISTLE_TOKEN", "SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_SECRET", "OAUTH_JWKS", "OAUTH_COOKIE_KEYS"]
   description = <<-EOT
     Secret environment variables for the container. Each becomes a Secret
     Manager secret (BGG_API_TOKEN -> swrl-list-bgg-api-token) that the deploy
     workflow fills from the GitHub Actions secret of the same name. Keep in
     step with the "Sync secrets" step in .github/workflows/deploy.yml.
+  EOT
+}
+
+variable "oauth_enabled" {
+  type        = bool
+  default     = false
+  description = <<-EOT
+    Turns on OAuth sign-in for AI agents (serverlib/oauth.js: /oauth/*, the
+    consent screen, and Settings' Connected agents). Off, those routes answer 404
+    and nothing else changes. Turn it on only after the owner steps in
+    docs/mcp.md ("Turning OAuth on") are done: the OAUTH_JWKS and
+    OAUTH_COOKIE_KEYS GitHub secrets, the published firestore.rules and the
+    Firestore TTL policy.
+  EOT
+}
+
+variable "oauth_verified_agent_hosts" {
+  type        = string
+  default     = ""
+  description = <<-EOT
+    Comma-separated hosts of agents the owner has checked (for example the host
+    of Muse's client_id URL). They get a "Verified" badge and their logo on the
+    consent screen, and may ask for "swrl to friends" without the extra
+    confirmation. Every other agent is still welcome; it just shows its host and
+    "not verified". Not a secret.
   EOT
 }
 

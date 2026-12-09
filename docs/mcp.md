@@ -15,6 +15,35 @@ they make on **Settings → AI & API tokens**.
 3. Revoke the token on the same screen when it is no longer needed, or if it
    gets out. It stops working at once.
 
+### Signing in with OAuth (3.44.0, off until the owner turns it on)
+
+An agent can instead sign in with **OAuth 2.1 + PKCE** (and **Poppy**, the
+Personal Agent Protocol), with no token to copy. The authorization server is
+`oidc-provider` mounted at `https://swrl-list.com/oauth` (`serverlib/oauth.js`):
+
+- **Any agent may connect.** There is no allowlist. A client is identified by a
+  Client ID Metadata Document (its `client_id` is an https URL, fetched with an
+  SSRF guard and a per-IP rate limit); there is no dynamic registration. Auth
+  methods are `none` (public PKCE clients) and `private_key_jwt` (Poppy agents).
+- The agent opens `/oauth/auth`; the person lands on the SPA's **Connect an
+  agent** screen (`/connect/<uid>`, `views/connect.js`), logs in if needed, sees
+  who is asking and what for, ticks the permissions and presses Connect.
+  `swrls:social` starts unticked unless the agent is on
+  `OAUTH_VERIFIED_AGENT_HOSTS` (a "Verified" badge, never a gate), and an
+  unverified agent needs a second confirm for it.
+- **Device sign-in** (RFC 8628, `/oauth/device/auth`): for agents that cannot
+  open a browser, such as Muse. The person types a short code on a server-
+  rendered page, then lands on the same Connect screen.
+- Access tokens are `at+jwt`, ES256, 15 minutes, audience `https://swrl-list.com/mcp`
+  (the only resource), carrying `grant_id`. Refresh tokens last 30 days and
+  **rotate on every use** (reuse revokes the grant).
+- State is in `oauthArtifacts/{Model:id}` (`serverlib/oauthAdapter.js`), server
+  only. **Settings → Connected agents** lists grants and Disconnect revokes the
+  grant at once (`/api/v1/connections`, `serverlib/connections.js`).
+- PRs 2 and 3 add `/mcp` verification of these tokens (and Poppy-Session) and
+  publish the discovery documents. Until then OAuth tokens are issued but `/mcp`
+  still accepts PATs only, and `OAUTH_ENABLED` stays false.
+
 ## Scopes and tools
 
 | Scope (Settings words) | Tool | What it does |
@@ -68,6 +97,17 @@ A token only lists, and may only call, the tools its scopes allow.
   app's search does with `useOwnedEntries`.
 - Tests: `test/auth.test.js`, `test/mcp.test.js`, `test/apiTokens.test.js`,
   and the `apiTokens` case in `test-rules/`.
+
+## Turning OAuth on (3.44.0)
+
+1. `node scripts/generate-oauth-keys.js` prints `OAUTH_JWKS` and
+   `OAUTH_COOKIE_KEYS`; add both as GitHub Actions secrets (the deploy copies
+   them to Secret Manager). Nothing is written to disk.
+2. Terraform apply: Cloud Run memory is now 512Mi, and the two secrets are wired.
+3. Publish `firestore.rules` (the `oauthArtifacts` block, deny all).
+4. Create a Firestore **TTL policy** on `oauthArtifacts.expiresAt`.
+5. Set terraform `oauth_enabled = true`; optionally `oauth_verified_agent_hosts`.
+   A bad `OAUTH_JWKS` makes `/oauth` answer 503 while the site keeps working.
 
 ## Owner steps (once)
 
