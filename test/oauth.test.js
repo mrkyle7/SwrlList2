@@ -6,6 +6,8 @@ import { generateKeyPair, exportJWK, importJWK, jwtVerify } from 'jose';
 // @ts-ignore CommonJS module shared with server.js
 import oauth from '../serverlib/oauth.js';
 // @ts-ignore
+import discoveryLib from '../serverlib/discovery.js';
+// @ts-ignore
 import mcpAuthLib from '../serverlib/mcpAuth.js';
 // @ts-ignore CommonJS module shared with server.js
 import adapter from '../serverlib/oauthAdapter.js';
@@ -341,6 +343,20 @@ describe('signing in from an agent', () => {
         const afterDisconnect = await run(issued.body.access_token);
         expect(afterDisconnect.passed).toBe(false);
         expect(afterDisconnect.code).toBe(401);
+    });
+
+    it('serves the endpoints the published metadata names, and offers no DPoP', async () => {
+        const provider = await (await realFetch(base + '/oauth/.well-known/openid-configuration')).json();
+        const published = discoveryLib.authorizationServerDocument(testConfig);
+        expect(published.issuer).toBe(provider.issuer);
+        // the library builds these from the address it was called on (the test's), so compare the paths
+        const path = (/** @type {string} */ url) => new URL(url).pathname;
+        for (const field of ['authorization_endpoint', 'token_endpoint', 'revocation_endpoint', 'device_authorization_endpoint', 'jwks_uri']) {
+            expect(path(published[field]), field).toBe(path(provider[field]));
+        }
+        expect(provider.dpop_signing_alg_values_supported).toBeUndefined();
+        expect(provider.code_challenge_methods_supported).toEqual(published.code_challenge_methods_supported);
+        expect(provider.grant_types_supported).toEqual(expect.arrayContaining(published.grant_types_supported));
     });
 
     it('asks again for an agent the person has already connected', async () => {

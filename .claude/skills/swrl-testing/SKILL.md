@@ -38,6 +38,7 @@ unset, see `swrl-firebase`).
   the caller's own data, and that the written shapes match the app's.
 - `test/oauth.test.js`, `test/connections.test.js`, `test/connect.test.js` - the OAuth server end to end (real `oidc-provider`, a cookie-jar fake browser, CIMD documents via a stubbed `globalThis.fetch`: PKCE, resource rules, refresh rotation, consent API guards, device flow), the Connected agents routes and the SPA's pure consent helpers.
 - `test/mcpAuth.test.js` - /mcp with PATs and OAuth tokens over HTTP (real jose-signed tokens and Poppy-Session chains, a fake Firestore holding the grant): bad typ/aud/iss/alg/expiry, Disconnect, 403 scopes, Poppy-Session failures, the SSRF address checks.
+- `test/discovery.test.js` - the `/.well-known` documents (shape against Poppy 1.0 section 3, 404 while OAuth is off, CORS).
 - `functions/test/*.test.js` - `node --test` tests for the pure helpers in
   `functions/messages.js`, `listEntries.js` (count deltas, the migration's
   legacy-to-entries mapping) and `accountDeletion.js`.

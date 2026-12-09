@@ -12,6 +12,7 @@ const firebaseAdmin = require('./serverlib/firebaseAdmin');
 const tokens = require('./serverlib/auth');
 const mcp = require('./serverlib/mcp');
 const oauth = require('./serverlib/oauth');
+const discovery = require('./serverlib/discovery');
 const connections = require('./serverlib/connections');
 
 const app = express();
@@ -620,6 +621,8 @@ app.use('/api/v1/tokens', tokens.tokenRoutes({
 }));
 
 const oauthConfig = oauth.readConfig();
+// before everything that could answer /.well-known/*: the discovery documents (404 while OAuth is off)
+app.use(discovery.discoveryRouter({ config: oauthConfig }));
 /** @type {any} */
 let swrlLib;
 app.use('/mcp', mcp.mcpRouter({

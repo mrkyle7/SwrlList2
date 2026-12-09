@@ -224,6 +224,8 @@ async function createProvider(config, deps) {
       registration: { enabled: false },
       registrationManagement: { enabled: false },
       introspection: { enabled: false },
+      // tokens are plain bearer tokens: /mcp does not check DPoP proofs, so none may be issued bound to one
+      dPoP: { enabled: false },
       userinfo: { enabled: false },
       revocation: { enabled: true },
       clientIdMetadataDocument: {
