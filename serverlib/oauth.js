@@ -218,7 +218,24 @@ async function createProvider(config, deps) {
       // a browser-based agent may call the token endpoint from its own page
       return (client.redirectUris || []).some(uri => { try { return new URL(uri).origin === origin; } catch (error) { return false; } });
     },
-    interactions: { policy, url: (ctx, interaction) => `/connect/${interaction.uid}` },
+    // Poppy 4.1: a client assertion's aud MUST be the issuer, as one string (the library also takes the token endpoint URL)
+    assertJwtClientAuthClaimsAndHeader: async (ctx, claims) => {
+      if (claims.aud !== config.issuer) throw new errors.InvalidClientAuth('audience (aud) must be the issuer identifier, as a single string');
+    },
+    interactions: {
+      policy,
+      url: (ctx, interaction) => {
+        // Poppy 4.7: a Poppy agent asking for no scope, or one we do not offer, is refused (invalid_scope).
+        // Public MCP clients may leave scope out and get the least (swrls:read).
+        if (ctx.oidc.client && ctx.oidc.client.clientAuthMethod === 'private_key_jwt') {
+          const asked = String(ctx.oidc.params.scope || '').split(' ').filter(Boolean).filter(scope => scope !== 'offline_access');
+          if (asked.length === 0 || asked.some(scope => !scopesLib.SCOPES.includes(scope))) {
+            throw new errors.InvalidScope('ask for one or more of: ' + scopesLib.SCOPES.join(' '));
+          }
+        }
+        return `/connect/${interaction.uid}`;
+      }
+    },
     features: {
       devInteractions: { enabled: false },
       registration: { enabled: false },

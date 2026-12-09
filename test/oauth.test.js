@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vites
 // @ts-ignore node built-in; the project's type-check has no node types
 import crypto from 'node:crypto';
 import express from 'express';
-import { generateKeyPair, exportJWK, importJWK, jwtVerify } from 'jose';
+import { generateKeyPair, exportJWK, importJWK, jwtVerify, SignJWT, calculateJwkThumbprint } from 'jose';
 // @ts-ignore CommonJS module shared with server.js
 import oauth from '../serverlib/oauth.js';
 // @ts-ignore
@@ -635,3 +635,113 @@ describe('the device flow (an agent that cannot open a browser)', () => {
     });
 });
 
+
+describe('a Poppy agent (private_key_jwt) from sign-in to /mcp', () => {
+    const POPPY = 'https://poppy.example.org/client.json';
+    const POPPY_CB = 'https://poppy.example.org/cb';
+    const JWKS = 'https://poppy.example.org/jwks.json';
+    /** @type {any} */ let agentKey;
+    /** @type {any} */ let agentJwk;
+
+    beforeAll(async () => {
+        agentKey = await generateKeyPair('ES256', { extractable: true });
+        agentJwk = { ...(await exportJWK(agentKey.publicKey)), kid: 'agent-1', alg: 'ES256', use: 'sig' };
+    });
+    beforeEach(() => {
+        documents[POPPY] = clientDocument(POPPY, {
+            client_name: 'Poppy Agent', redirect_uris: [POPPY_CB],
+            token_endpoint_auth_method: 'private_key_jwt', token_endpoint_auth_signing_alg: 'ES256', jwks_uri: JWKS
+        });
+        documents[JWKS] = { keys: [agentJwk] };
+    });
+
+    /** @param {string} [aud] */
+    const assertion = (aud = testConfig.issuer) => new SignJWT({})
+        .setProtectedHeader({ alg: 'ES256', kid: 'agent-1' })
+        .setIssuer(POPPY).setSubject(POPPY).setAudience(aud)
+        .setJti(crypto.randomUUID()).setIssuedAt().setExpirationTime('5m').sign(agentKey.privateKey);
+    const assertionFields = async (/** @type {string} */ aud = testConfig.issuer) => ({
+        client_id: POPPY, client_assertion_type: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer', client_assertion: await assertion(aud)
+    });
+
+    it('signs in with a client assertion whose aud is exactly the issuer, and nothing else', async () => {
+        const signed = await signIn(new Browser(), { overrides: { client_id: POPPY, redirect_uri: POPPY_CB } });
+        expect(signed.back.searchParams.get('iss')).toBe(testConfig.issuer);
+        const grantDocs = [...db.store.values()].filter(d => d.model === 'GrantInfo');
+        expect(grantDocs[0].payload.kind).toBe('poppy');
+
+        // Poppy 4.1: the assertion's aud MUST be the issuer as a single string, never the token endpoint URL
+        const viaEndpoint = await token({ grant_type: 'authorization_code', code: signed.code, redirect_uri: POPPY_CB, code_verifier: signed.verifier, ...(await assertionFields(base.replace('http:', 'https:') + '/oauth/token')) });
+        expect(viaEndpoint.status).toBe(401);
+        expect(viaEndpoint.body.error).toBe('invalid_client');
+        const fresh = await signIn(new Browser(), { overrides: { client_id: POPPY, redirect_uri: POPPY_CB } });
+        const noAssertion = await token({ grant_type: 'authorization_code', code: fresh.code, redirect_uri: POPPY_CB, client_id: POPPY, code_verifier: fresh.verifier });
+        expect(noAssertion.status).toBe(401);
+        const again = await signIn(new Browser(), { overrides: { client_id: POPPY, redirect_uri: POPPY_CB } });
+        const issued = await token({ grant_type: 'authorization_code', code: again.code, redirect_uri: POPPY_CB, code_verifier: again.verifier, ...(await assertionFields()) });
+        expect(issued.status).toBe(200);
+        expect(issued.body.token_type).toBe('Bearer');
+
+        // refreshing needs the assertion too, and rotates
+        const refreshed = await token({ grant_type: 'refresh_token', refresh_token: issued.body.refresh_token, ...(await assertionFields()) });
+        expect(refreshed.status).toBe(200);
+        expect(refreshed.body.refresh_token).not.toBe(issued.body.refresh_token);
+        const unsigned = await token({ grant_type: 'refresh_token', refresh_token: refreshed.body.refresh_token, client_id: POPPY });
+        expect(unsigned.status).toBe(401);
+
+        // and the token works on /mcp only with a Poppy-Session and Poppy-Version
+        const delegated = await generateKeyPair('ES256', { extractable: true });
+        const delegatedJwk = await exportJWK(delegated.publicKey);
+        const dlg = await new SignJWT({ cnf: { jwk: delegatedJwk } })
+            .setProtectedHeader({ alg: 'ES256', typ: 'poppy-delegation+jwt', kid: 'agent-1' })
+            .setIssuer(POPPY).setIssuedAt().setExpirationTime('1h').setJti('d1').sign(agentKey.privateKey);
+        const accessToken = refreshed.body.access_token;
+        const session = async () => new SignJWT({
+            sid: 'sid-1', sub: 'agent-user-7', htm: 'POST', htu: testConfig.resource,
+            ath: crypto.createHash('sha256').update(accessToken).digest('base64url')
+        }).setProtectedHeader({ alg: 'ES256', typ: 'poppy-session+jwt', kid: await calculateJwkThumbprint(delegatedJwk), poppy_dlg: dlg })
+            .setIssuer(POPPY).setAudience(testConfig.issuer).setIssuedAt().setJti(crypto.randomUUID()).sign(delegated.privateKey);
+        const gate = mcpAuthLib.createMcpAuth({
+            getDb: () => db, fieldValue: {}, config: testConfig,
+            fetchJson: async (/** @type {string} */ url) => documents[url]
+        });
+        const run = async (/** @type {Record<string, string>} */ headers) => {
+            const req = /** @type {any} */ ({ headers: { authorization: 'Bearer ' + accessToken, ...headers }, method: 'POST' });
+            const res = /** @type {any} */ ({ setHeader() {}, status(/** @type {number} */ code) { res.code = code; return res; }, json(/** @type {any} */ body) { res.body = body; return res; } });
+            let passed = false;
+            await gate.middleware(req, res, () => { passed = true; });
+            return { passed, req, res };
+        };
+        const ok = await run({ 'poppy-session': await session(), 'poppy-version': '1.0' });
+        expect(ok.passed).toBe(true);
+        expect(ok.req.uid).toBe('uid-kyle');
+        expect(ok.req.sid).toBe('sid-1');
+        const noSession = await run({ 'poppy-version': '1.0' });
+        expect(noSession.res.code).toBe(400);
+        expect(noSession.res.body.error).toBe('invalid_session');
+        // Poppy 3.4: a missing Poppy-Version is version_unsupported
+        const noVersion = await run({ 'poppy-session': await session() });
+        expect(noVersion.res.code).toBe(400);
+        expect(noVersion.res.body.error).toBe('version_unsupported');
+    });
+
+    it('is refused scopes it did not ask for properly: unknown or none is invalid_scope (Poppy 4.7)', async () => {
+        for (const scope of ['swrls:read admin', undefined]) {
+            const started = await start(new Browser(), { client_id: POPPY, redirect_uri: POPPY_CB, scope });
+            const back = new URL(started.location, base);
+            expect(back.origin + back.pathname, String(scope)).toBe(POPPY_CB);
+            expect(back.searchParams.get('error')).toBe('invalid_scope');
+            expect(back.searchParams.get('iss')).toBe(testConfig.issuer);
+        }
+    });
+
+    it('carries iss on a refusal too', async () => {
+        const browser = new Browser();
+        const started = await start(browser, { client_id: POPPY, redirect_uri: POPPY_CB });
+        const uid = started.location.replace('/connect/', '');
+        const { redirectTo } = await (await browser.request(`/connect/${uid}/deny`, { method: 'POST', headers: bearer('kyle'), json: {} })).json();
+        const back = new URL((await browser.request(new URL(redirectTo, base).pathname)).headers.get('location') || '');
+        expect(back.searchParams.get('error')).toBe('access_denied');
+        expect(back.searchParams.get('iss')).toBe(testConfig.issuer);
+    });
+});

@@ -747,7 +747,10 @@ function mcpRouter(deps) {
   /** @type {any} */
   let mcpAuth;
   if (deps.oauth) {
-    mcpAuth = createMcpAuth({ getDb: deps.getDb, fieldValue: deps.fieldValue, config: deps.oauth, ...(deps.oauthTesting || {}) });
+    mcpAuth = createMcpAuth({
+      getDb: deps.getDb, fieldValue: deps.fieldValue, config: deps.oauth,
+      scopeOf: Object.fromEntries(TOOLS.map(tool => [tool.name, tool.scope])), ...(deps.oauthTesting || {})
+    });
     router.use(mcpAuth.middleware);
   } else {
     router.use(auth.requirePat(deps.getDb, deps.fieldValue));
