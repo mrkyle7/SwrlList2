@@ -20,6 +20,7 @@
 const express = require('express');
 const { z } = require('zod');
 const auth = require('./auth');
+const { createMcpAuth } = require('./mcpAuth');
 
 const CATEGORY_IDS = Object.freeze({ Watch: 1, Read: 2, Listen: 3, Play: 4, Eat: 6, Go: 7 });
 const CATEGORY_NAMES = /** @type {[string, ...string[]]} */ (Object.keys(CATEGORY_IDS));
@@ -37,6 +38,9 @@ const MAX_FRIENDS_PER_SWRL = 10;
 /** Recommendations one person may send through MCP per day (per instance). */
 const MAX_SWRLS_TO_FRIENDS_PER_DAY = 50;
 const REQUESTS_PER_MINUTE = 120;
+/** All of one agent's callers together, and one person's calls through every token and agent. */
+const CLIENT_REQUESTS_PER_MINUTE = 1000;
+const PERSON_REQUESTS_PER_MINUTE = 300;
 
 /** A mistake the assistant can put right: its message is shown to it. */
 class ToolError extends Error {}
@@ -729,18 +733,38 @@ function buildServer(ctx, version) {
  * @param {Context['fieldValue']} deps.fieldValue
  * @param {() => any} deps.getLib dist-server/swrlLib.cjs; throws when not built
  * @param {string} deps.version
+ * @param {any} [deps.oauth] readConfig() of serverlib/oauth.js: when given, OAuth access tokens are accepted too
+ * @param {{fetchJson?: Function, getJose?: Function, now?: () => number}} [deps.oauthTesting] fakes for tests
  */
 function mcpRouter(deps) {
   const router = express.Router();
   const limit = new auth.RateLimit(REQUESTS_PER_MINUTE);
+  const clientLimit = new auth.RateLimit(CLIENT_REQUESTS_PER_MINUTE);
+  const sessionLimit = new auth.RateLimit(REQUESTS_PER_MINUTE);
+  const personLimit = new auth.RateLimit(PERSON_REQUESTS_PER_MINUTE);
   const socialLimit = new DailyCounter(MAX_SWRLS_TO_FRIENDS_PER_DAY);
   router.use(express.json({ limit: '64kb' }));
-  router.use(auth.requirePat(deps.getDb, deps.fieldValue));
+  /** @type {any} */
+  let mcpAuth;
+  if (deps.oauth) {
+    mcpAuth = createMcpAuth({ getDb: deps.getDb, fieldValue: deps.fieldValue, config: deps.oauth, ...(deps.oauthTesting || {}) });
+    router.use(mcpAuth.middleware);
+  } else {
+    router.use(auth.requirePat(deps.getDb, deps.fieldValue));
+  }
   router.use((req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
-    if (!limit.take(req.tokenId)) return res.status(429).json({ error: 'Too many requests. Slow down.' });
+    // by token (or grant), by agent, by Poppy session and by person: a runaway assistant is stopped at the first
+    const taken = limit.take(req.tokenId)
+      && (!req.clientId || clientLimit.take(req.clientId))
+      && (!req.sid || sessionLimit.take(req.clientId + ' ' + req.sid))
+      && personLimit.take(req.uid);
+    if (!taken) return res.status(429).json({ error: 'Too many requests. Slow down.' });
     next();
   });
+  if (mcpAuth) {
+    router.use(mcpAuth.scopeCheck(Object.fromEntries(TOOLS.map(tool => [tool.name, tool.scope]))));
+  }
 
   router.post('/', async function (req, res) {
     let lib;

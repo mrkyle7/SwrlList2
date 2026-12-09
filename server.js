@@ -619,9 +619,11 @@ app.use('/api/v1/tokens', tokens.tokenRoutes({
   fieldValue: firebaseAdmin.fieldValue
 }));
 
+const oauthConfig = oauth.readConfig();
 /** @type {any} */
 let swrlLib;
 app.use('/mcp', mcp.mcpRouter({
+  oauth: oauthConfig,
   getDb: firebaseAdmin.getDb,
   fieldValue: firebaseAdmin.fieldValue,
   version: require('./package.json').version,
@@ -641,7 +643,6 @@ app.use('/mcp', mcp.mcpRouter({
 // screen's API under /connect/:uid/...); the consent screen itself is a page of
 // the app (/connect/:uid in appRoutes). serverlib/connections.js is the
 // Settings list of connected agents. See docs/mcp.md.
-const oauthConfig = oauth.readConfig();
 app.use(oauth.oauthRouter({
   config: oauthConfig,
   getDb: firebaseAdmin.getDb,

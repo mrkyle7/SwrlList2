@@ -5,6 +5,8 @@ import express from 'express';
 import { generateKeyPair, exportJWK, importJWK, jwtVerify } from 'jose';
 // @ts-ignore CommonJS module shared with server.js
 import oauth from '../serverlib/oauth.js';
+// @ts-ignore
+import mcpAuthLib from '../serverlib/mcpAuth.js';
 // @ts-ignore CommonJS module shared with server.js
 import adapter from '../serverlib/oauthAdapter.js';
 import { FakeFirestore } from './fakeAdminFirestore.js';
@@ -35,6 +37,8 @@ let server;
 let base;
 /** @type {FakeFirestore} */
 let db;
+/** @type {any} */
+let testConfig;
 /** @type {any} */
 let publicKey;
 /** @type {any} */
@@ -75,6 +79,7 @@ beforeAll(async () => {
         cookieKeys: ['test-cookie-key-one', 'test-cookie-key-two'],
         verifiedHosts: ['muse.example.org']
     };
+    testConfig = config;
     db = new FakeFirestore();
     server = buildApp(config).listen(0);
     await new Promise(resolve => server.once('listening', resolve));
@@ -318,6 +323,24 @@ describe('signing in from an agent', () => {
         expect(payload.aud).toBe(RESOURCE);
         expect(typeof payload.grant_id).toBe('string');
         expect((payload.exp || 0) - (payload.iat || 0)).toBe(900);
+
+        // and /mcp's own check accepts exactly what this server issued, as long as the grant stands
+        const gate = mcpAuthLib.createMcpAuth({ getDb: () => db, fieldValue: {}, config: testConfig });
+        const run = async (/** @type {string} */ bearer) => {
+            const req = /** @type {any} */ ({ headers: { authorization: 'Bearer ' + bearer }, method: 'POST' });
+            const res = /** @type {any} */ ({ setHeader() {}, status(/** @type {number} */ code) { res.code = code; return res; }, json() { return res; } });
+            let passed = false;
+            await gate.middleware(req, res, () => { passed = true; });
+            return { passed, req, code: res.code };
+        };
+        const accepted = await run(issued.body.access_token);
+        expect(accepted.passed).toBe(true);
+        expect(accepted.req.uid).toBe('uid-kyle');
+        expect(accepted.req.scopes).toEqual(['swrls:read']);
+        await adapter.disconnect(db, 'uid-kyle', payload.grant_id);
+        const afterDisconnect = await run(issued.body.access_token);
+        expect(afterDisconnect.passed).toBe(false);
+        expect(afterDisconnect.code).toBe(401);
     });
 
     it('asks again for an agent the person has already connected', async () => {

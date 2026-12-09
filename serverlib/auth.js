@@ -202,7 +202,7 @@ function requirePat(getDb, fieldValue, options = {}) {
   const now = options.now || Date.now;
   return async function (req, res, next) {
     const refuse = () => {
-      res.setHeader('WWW-Authenticate', 'Bearer realm="swrl-list"');
+      res.setHeader('WWW-Authenticate', options.challenge ? options.challenge() : 'Bearer realm="swrl-list"');
       return res.status(401).json({ error: 'A valid Swrl List access token is required' });
     };
     const token = bearer(req.headers.authorization);

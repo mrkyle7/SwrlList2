@@ -40,9 +40,32 @@ Personal Agent Protocol), with no token to copy. The authorization server is
 - State is in `oauthArtifacts/{Model:id}` (`serverlib/oauthAdapter.js`), server
   only. **Settings → Connected agents** lists grants and Disconnect revokes the
   grant at once (`/api/v1/connections`, `serverlib/connections.js`).
-- PRs 2 and 3 add `/mcp` verification of these tokens (and Poppy-Session) and
-  publish the discovery documents. Until then OAuth tokens are issued but `/mcp`
-  still accepts PATs only, and `OAUTH_ENABLED` stays false.
+- **`/mcp` takes both kinds of token** (3.45.0, `serverlib/mcpAuth.js`). A
+  `swrl_pat_` token works as before. A JWT is checked for ES256, `typ at+jwt`,
+  our issuer, `aud` exactly the `/mcp` URL and expiry, and then **its grant is
+  looked up on every request** (`Grant` and `GrantInfo` must both exist and name
+  the same person and agent), so Disconnect works at once. Nothing is ever read
+  from the caller but the token: `req.uid`, `req.scopes` and the rate-limit keys
+  come from its claims, so the tools do not know which kind it was.
+- **Poppy agents** (grant `kind: poppy`, i.e. signed in with `private_key_jwt`)
+  must also send `Poppy-Session` (`serverlib/poppySession.js`): a session JWT
+  signed by a key that a delegation JWT carries (`poppy_dlg`), the delegation
+  signed by a key in the agent's own `jwks_uri` (fetched with `serverlib/safeFetch.js`:
+  https only, no redirects, every resolved address public, 64 KB, 5 s). Checked:
+  typs, ES256 (delegation ES256 or PS384), `iss` = the agent, `aud` = `https://swrl-list.com`
+  or our issuer, `htm`, `htu` = the `/mcp` URL, `iat` within a minute, `ath`
+  = SHA-256 of the access token, a `jti` only once, one `sub` per delegated key
+  (the `sub` is the agent's own ID for its user, not ours). A session signed
+  directly by a published key is refused. Public PKCE clients need none.
+- **Answers:** 401 `invalid_token` (with `resource_metadata`); 400 `invalid_session`
+  / `version_unsupported` for Poppy-Session problems (400, so the agent keeps its
+  token); 403 `insufficient_scope` with `scope="..."` when an OAuth caller calls a
+  tool its scopes lack (PATs keep the older error result). The 401 challenge
+  carries `resource_metadata` only while `OAUTH_ENABLED` is true (PR 3 publishes
+  that document); with it off, nothing about `/mcp` changes.
+- Limits per minute: 120 per grant or token, 120 per Poppy session, 1000 per
+  agent, 300 per person (in memory, per instance).
+- PR 3 publishes the discovery documents; `OAUTH_ENABLED` stays false until then.
 
 ## Scopes and tools
 
@@ -95,7 +118,9 @@ A token only lists, and may only call, the tools its scopes allow.
 - Listen searches give the shared music ids (`MUSICALBUM_...`); a swrl someone
   saved under an older Apple or Spotify id is not matched to it here, as the
   app's search does with `useOwnedEntries`.
-- Tests: `test/auth.test.js`, `test/mcp.test.js`, `test/apiTokens.test.js`,
+- `serverlib/mcpAuth.js` (PAT or OAuth, 401/400/403), `serverlib/poppySession.js`,
+  `serverlib/safeFetch.js`.
+- Tests: `test/mcpAuth.test.js`, `test/auth.test.js`, `test/mcp.test.js`, `test/apiTokens.test.js`,
   and the `apiTokens` case in `test-rules/`.
 
 ## Turning OAuth on (3.44.0)
