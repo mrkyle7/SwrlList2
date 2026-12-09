@@ -90,6 +90,8 @@ function createMcpAuth(deps) {
         typ: 'at+jwt', algorithms: ['ES256'], issuer: config.issuer, audience: config.resource,
         clockTolerance: 5, currentDate: new Date(now())
       });
+      // a sender-constrained token (DPoP, mTLS) would need its proof checked here: refuse rather than treat it as a plain bearer
+      if (payload.cnf) return null;
       if (typeof payload.sub !== 'string' || !payload.sub || typeof payload.client_id !== 'string'
         || typeof payload.grant_id !== 'string' || !GRANT_ID.test(payload.grant_id) || typeof payload.scope !== 'string') return null;
       return payload;

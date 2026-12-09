@@ -65,7 +65,19 @@ Personal Agent Protocol), with no token to copy. The authorization server is
   that document); with it off, nothing about `/mcp` changes.
 - Limits per minute: 120 per grant or token, 120 per Poppy session, 1000 per
   agent, 300 per person (in memory, per instance).
-- PR 3 publishes the discovery documents; `OAUTH_ENABLED` stays false until then.
+- **Discovery** (3.46.0, `serverlib/discovery.js`): public, GET, CORS `*`, and
+  **404 while `OAUTH_ENABLED` is not true**, so turning that variable on is the
+  switch that advertises Swrl List to agents. `/.well-known/poppy.json`
+  (organization, the three scopes with Poppy scope hints, the MCP API; no
+  `auth.issuer`, there is one authorization server), `/.well-known/oauth-protected-resource`
+  (resource = `https://swrl-list.com`), `/.well-known/oauth-protected-resource/mcp`
+  (resource = the `/mcp` URL; our 401 points here) and
+  `/.well-known/oauth-authorization-server/oauth` (RFC 8414: `protected_resources`,
+  `revocation_endpoint`, device endpoint, `private_key_jwt` with ES256 and PS384,
+  PKCE S256, `client_id_metadata_document_supported`). DPoP is switched off in the
+  provider and a token with a `cnf` claim is refused on `/mcp`, since we do not
+  check proofs. `test/oauth.test.js` checks the published endpoints against the
+  real provider's own metadata.
 
 ## Scopes and tools
 
@@ -118,9 +130,10 @@ A token only lists, and may only call, the tools its scopes allow.
 - Listen searches give the shared music ids (`MUSICALBUM_...`); a swrl someone
   saved under an older Apple or Spotify id is not matched to it here, as the
   app's search does with `useOwnedEntries`.
+- `serverlib/discovery.js` (the `/.well-known` documents).
 - `serverlib/mcpAuth.js` (PAT or OAuth, 401/400/403), `serverlib/poppySession.js`,
   `serverlib/safeFetch.js`.
-- Tests: `test/mcpAuth.test.js`, `test/auth.test.js`, `test/mcp.test.js`, `test/apiTokens.test.js`,
+- Tests: `test/discovery.test.js`, `test/mcpAuth.test.js`, `test/auth.test.js`, `test/mcp.test.js`, `test/apiTokens.test.js`,
   and the `apiTokens` case in `test-rules/`.
 
 ## Turning OAuth on (3.44.0)
@@ -132,6 +145,8 @@ A token only lists, and may only call, the tools its scopes allow.
 3. Publish `firestore.rules` (the `oauthArtifacts` block, deny all).
 4. Create a Firestore **TTL policy** on `oauthArtifacts.expiresAt`.
 5. Set terraform `oauth_enabled = true`; optionally `oauth_verified_agent_hosts`.
+   This is the switch: it publishes `poppy.json` and the other discovery documents.
+   Check `https://swrl-list.com/.well-known/poppy.json` afterwards, then try an agent.
    A bad `OAUTH_JWKS` makes `/oauth` answer 503 while the site keeps working.
 
 ## Owner steps (once)

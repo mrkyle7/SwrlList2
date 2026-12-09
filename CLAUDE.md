@@ -86,7 +86,9 @@ Metadata Documents, PKCE, device sign-in) issues ES256 JWT access tokens for
 `oauthArtifacts` (server only, `serverlib/oauthAdapter.js`); Settings →
 Connected agents disconnects (`serverlib/connections.js`). `/mcp` takes PATs and these
 tokens (`serverlib/mcpAuth.js`: grant looked up per request; Poppy agents also
-send `Poppy-Session`, `serverlib/poppySession.js`). See `docs/mcp.md`.
+send `Poppy-Session`, `serverlib/poppySession.js`). `serverlib/discovery.js` publishes `/.well-known/poppy.json`, both
+protected-resource documents and the issuer's metadata (404 while OAuth is off).
+See `docs/mcp.md`.
 Tools: `search_media`, `get_my_list`, `pick_three_for_me` (read),
 `add_swrl`, `update_swrl_status` (write), `list_friends`, `swrl_to_friend`
 (social, `destructiveHint`). Spec and owner steps: `docs/mcp.md`.
