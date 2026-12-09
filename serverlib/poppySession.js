@@ -133,7 +133,8 @@ function createSessionVerifier(deps) {
     if (typeof request.session !== 'string' || !request.session || request.session.length > 8192) {
       throw new SessionError('invalid_session', 'missing');
     }
-    if (request.version !== undefined && !/^1(\.\d+)*$/.test(String(request.version).trim())) {
+    // Poppy 3.4: an endpoint that checks the Session header MUST check Poppy-Version: missing or not 1.x is refused
+    if (typeof request.version !== 'string' || !/^1\.\d+$/.test(request.version.trim())) {
       throw new SessionError('version_unsupported', 'Poppy-Version');
     }
     const jose = await deps.getJose();

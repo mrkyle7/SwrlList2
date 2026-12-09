@@ -92,6 +92,10 @@ describe('/mcp with OAuth access tokens', () => {
         const none = await post(list);
         expect(none.status).toBe(401);
         expect(none.headers.get('www-authenticate')).toContain(`resource_metadata="${ORIGIN}/.well-known/oauth-protected-resource/mcp"`);
+        expect(none.headers.get('www-authenticate')).toContain('scope="swrls:read"');
+        expect(none.headers.get('www-authenticate')).not.toContain('error=');
+        const forSocial = await post({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'swrl_to_friend', arguments: {} } });
+        expect(forSocial.headers.get('www-authenticate')).toContain('scope="swrls:social"');
         const badPat = await post(list, { Authorization: 'Bearer swrl_pat_' + 'cd'.repeat(32) });
         expect(badPat.status).toBe(401);
         expect(badPat.headers.get('www-authenticate')).toContain('resource_metadata=');
@@ -213,7 +217,7 @@ describe('/mcp with OAuth access tokens', () => {
             ];
             for (const [claims, header, key] of cases) {
                 const session = await w.session(token, { ...goodAth, ...claims }, header, key);
-                const response = await post(list, { Authorization: 'Bearer ' + token, 'Poppy-Session': session });
+                const response = await post(list, { Authorization: 'Bearer ' + token, 'Poppy-Session': session, 'Poppy-Version': '1.0' });
                 expect(response.status, JSON.stringify([claims, header])).toBe(400);
                 expect((await response.json()).error).toBe('invalid_session');
             }
@@ -223,7 +227,7 @@ describe('/mcp with OAuth access tokens', () => {
             const token = await w.accessToken();
             const stranger = await generateKeyPair('ES256');
             const signedByStranger = await w.session(token, {}, {}, stranger.privateKey);
-            expect((await post(list, { Authorization: 'Bearer ' + token, 'Poppy-Session': signedByStranger })).status).toBe(400);
+            expect((await post(list, { Authorization: 'Bearer ' + token, 'Poppy-Session': signedByStranger, 'Poppy-Version': '1.0' })).status).toBe(400);
         });
 
         it('refuses a session JWT signed directly by a published agent key (no delegation)', async () => {
@@ -234,14 +238,14 @@ describe('/mcp with OAuth access tokens', () => {
             const direct = await new SignJWT({ sid: 's', sub: 'u', htm: 'POST', htu: w.config.resource, ath: ath(token) })
                 .setProtectedHeader({ alg: 'ES256', typ: 'poppy-session+jwt', kid: 'agent-1' })
                 .setIssuer(AGENT).setAudience(w.config.issuer).setIssuedAt().setJti('x').sign(agent.privateKey);
-            const response = await post(list, { Authorization: 'Bearer ' + token, 'Poppy-Session': direct });
+            const response = await post(list, { Authorization: 'Bearer ' + token, 'Poppy-Session': direct, 'Poppy-Version': '1.0' });
             expect(response.status).toBe(400);
         });
 
         it('refuses a replayed jti and a different version, accepts both identifiers as aud', async () => {
             const token = await w.accessToken();
             const session = await w.session(token);
-            const headers = { Authorization: 'Bearer ' + token, 'Poppy-Session': session };
+            const headers = { Authorization: 'Bearer ' + token, 'Poppy-Session': session, 'Poppy-Version': '1.0' };
             expect((await post(list, headers)).status).toBe(200);
             expect((await post(list, headers)).status).toBe(400);
             const next = await w.session(token);
@@ -253,9 +257,9 @@ describe('/mcp with OAuth access tokens', () => {
         it('keeps one delegated key to one user', async () => {
             const token = await w.accessToken();
             const one = await w.session(token, { sub: 'user-a' });
-            expect((await post(list, { Authorization: 'Bearer ' + token, 'Poppy-Session': one })).status).toBe(200);
+            expect((await post(list, { Authorization: 'Bearer ' + token, 'Poppy-Session': one, 'Poppy-Version': '1.0' })).status).toBe(200);
             const two = await w.session(token, { sub: 'user-b' });
-            expect((await post(list, { Authorization: 'Bearer ' + token, 'Poppy-Session': two })).status).toBe(400);
+            expect((await post(list, { Authorization: 'Bearer ' + token, 'Poppy-Session': two, 'Poppy-Version': '1.0' })).status).toBe(400);
         });
     });
 

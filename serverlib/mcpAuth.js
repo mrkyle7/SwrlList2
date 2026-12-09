@@ -42,6 +42,19 @@ function challenge(config, parts = {}) {
   return 'Bearer ' + fields.join(', ');
 }
 
+/**
+ * The scope a request needs: the called tools' (from a tools/call or a batch), else swrls:read.
+ * @param {any} body @param {Record<string, string>} [scopeOf]
+ */
+function neededScope(body, scopeOf = {}) {
+  const needs = new Set();
+  for (const message of Array.isArray(body) ? body : [body]) {
+    const name = message && message.method === 'tools/call' && message.params && message.params.name;
+    if (name && Object.prototype.hasOwnProperty.call(scopeOf, name)) needs.add(scopeOf[name]);
+  }
+  return needs.size ? [...needs].join(' ') : 'swrls:read';
+}
+
 /** @param {any[]} jwks private signing keys @returns {any[]} their public halves */
 function publicKeys(jwks) {
   return jwks.filter(key => key && key.kty === 'EC' && (!key.alg || key.alg === 'ES256') && (!key.use || key.use === 'sig'))
@@ -56,6 +69,7 @@ function publicKeys(jwks) {
  * @param {() => Promise<any>} [deps.getJose]
  * @param {() => number} [deps.now]
  * @param {(url: string) => Promise<any>} [deps.fetchJson]
+ * @param {Record<string, string>} [deps.scopeOf] tool name -> the scope it needs
  */
 function createMcpAuth(deps) {
   const config = deps.config;
@@ -126,7 +140,9 @@ function createMcpAuth(deps) {
   async function middleware(req, res, next) {
     const token = (/^Bearer +(\S+)$/i.exec(String(req.headers.authorization || '')) || [])[1];
     if (token && auth.isTokenFormat(token)) return pat(req, res, next);
-    if (!token || !JWT_PATTERN.test(token)) return refuse(res, token ? { error: 'invalid_token' } : {});
+    // Poppy section 7 / RFC 6750 3.1: with no token, the challenge names the scope needed (OAuth on only, so a PAT-only site answers as before)
+    if (!token) return refuse(res, config.enabled ? { scope: neededScope(req.body, deps.scopeOf) } : {});
+    if (!JWT_PATTERN.test(token)) return refuse(res, { error: 'invalid_token' });
     const claims = await verifyJwt(token);
     if (!claims) return refuse(res, { error: 'invalid_token' });
     let granted;
@@ -189,4 +205,4 @@ function createMcpAuth(deps) {
   return { middleware, scopeCheck, verifyJwt, sessions };
 }
 
-module.exports = { createMcpAuth, challenge, publicKeys, JWT_PATTERN };
+module.exports = { createMcpAuth, challenge, publicKeys, neededScope, JWT_PATTERN };

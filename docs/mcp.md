@@ -63,6 +63,14 @@ Personal Agent Protocol), with no token to copy. The authorization server is
   tool its scopes lack (PATs keep the older error result). The 401 challenge
   carries `resource_metadata` only while `OAUTH_ENABLED` is true (PR 3 publishes
   that document); with it off, nothing about `/mcp` changes.
+- Poppy conformance checks (3.46.1): a Poppy agent's client assertion must have
+  `aud` exactly the issuer (the library alone also takes the token endpoint URL);
+  a Poppy agent asking for no scope or an unknown one is refused with
+  `invalid_scope` (public MCP clients still get `swrls:read` by default);
+  `Poppy-Version` must be present and `1.x` or the answer is 400
+  `version_unsupported`; a 401 with no token names the scope needed
+  (`scope="swrls:read"`, or the called tool's). `test/oauth.test.js` runs a
+  `private_key_jwt` agent from sign-in through refresh to `/mcp`.
 - Limits per minute: 120 per grant or token, 120 per Poppy session, 1000 per
   agent, 300 per person (in memory, per instance).
 - **Discovery** (3.46.0, `serverlib/discovery.js`): public, GET, CORS `*`, and
