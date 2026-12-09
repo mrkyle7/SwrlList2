@@ -11,6 +11,8 @@ const spotify = require('./serverlib/spotify');
 const firebaseAdmin = require('./serverlib/firebaseAdmin');
 const tokens = require('./serverlib/auth');
 const mcp = require('./serverlib/mcp');
+const oauth = require('./serverlib/oauth');
+const connections = require('./serverlib/connections');
 
 const app = express();
 // Built by `npm run build` (webpack): www/ plus bundle.<hash>.js.
@@ -634,6 +636,23 @@ app.use('/mcp', mcp.mcpRouter({
   }
 }));
 
+// --- OAuth for AI agents (off until OAUTH_ENABLED=true) ------------------------------
+// serverlib/oauth.js is the authorization server (/oauth/*, and the consent
+// screen's API under /connect/:uid/...); the consent screen itself is a page of
+// the app (/connect/:uid in appRoutes). serverlib/connections.js is the
+// Settings list of connected agents. See docs/mcp.md.
+const oauthConfig = oauth.readConfig();
+app.use(oauth.oauthRouter({
+  config: oauthConfig,
+  getDb: firebaseAdmin.getDb,
+  getAuth: firebaseAdmin.getAuth
+}));
+app.use('/api/v1/connections', connections.connectionRoutes({
+  getDb: firebaseAdmin.getDb,
+  getAuth: firebaseAdmin.getAuth,
+  enabled: oauthConfig.enabled
+}));
+
 app.use('/api', function (req, res) {
   res.status(404).json({ error: 'Not found' });
 });
@@ -689,7 +708,7 @@ const appRoutes = [
   '/',
   '/swrl/:id', '/swrler/:id', '/recommend/:id',
   '/savedsearches', '/friends', '/settings', '/recommendations', '/watch', '/listen', '/read', '/play', '/eat', '/go',
-  '/search', '/share', '/about'
+  '/search', '/share', '/about', '/connect/:id'
 ];
 
 // ---------------------------------------------------------------------------

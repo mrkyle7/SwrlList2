@@ -42,6 +42,7 @@ import { startUpdateCheck } from './components/updateCheck';
 import { initHomeLayout } from './components/homeLayout';
 import { hideLaunchSplash } from './components/launchSplash';
 import showRequireLoginScreen from './components/requireLoginScreen';
+import { connectIdFromPath } from './model/connect';
 
 /** @type {StateController} */
 let stateController;
@@ -159,6 +160,9 @@ const app = {
                         break;
                     case 'settings':
                         settingsRoute(startState);
+                        break;
+                    case 'connect':
+                        connectRoute(match, startState);
                         break;
                     default:
                         console.log('Not a recognised deep link URL')
@@ -319,6 +323,26 @@ function settingsRoute(startState) {
     } else {
         stateController.changeState(startState);
     }
+}
+
+/**
+ * The consent screen an AI agent sends a person to (/connect/<id>). It is for
+ * anyone, signed in or not: signed out, it asks them to log in first. An address
+ * that is not a request lands on the home page.
+ *
+ * @param {any[]} match
+ * @param {State} startState
+ */
+function connectRoute(match, startState) {
+    document.getElementById('loadingView').classList.add('hidden');
+    const id = connectIdFromPath('/connect/' + (match[2] || ''));
+    if (!id) {
+        stateController.changeState(startState);
+        return;
+    }
+    const state = new State(stateController.connectView);
+    state.connectId = id;
+    stateController.changeState(state);
 }
 
 /**

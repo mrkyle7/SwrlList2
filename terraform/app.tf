@@ -85,7 +85,7 @@ resource "google_cloud_run_v2_service" "this" {
       resources {
         limits = {
           cpu    = "1"
-          memory = "256Mi"
+          memory = "512Mi"
         }
         # Only billed while handling a request.
         cpu_idle = true
@@ -96,6 +96,16 @@ resource "google_cloud_run_v2_service" "this" {
       env {
         name  = "DATATHISTLE_SECRET_ID"
         value = local.secret_ids["DATATHISTLE_TOKEN"]
+      }
+
+      # OAuth for AI agents (serverlib/oauth.js); the keys are in var.secrets
+      env {
+        name  = "OAUTH_ENABLED"
+        value = var.oauth_enabled ? "true" : "false"
+      }
+      env {
+        name  = "OAUTH_VERIFIED_AGENT_HOSTS"
+        value = var.oauth_verified_agent_hosts
       }
 
       dynamic "env" {

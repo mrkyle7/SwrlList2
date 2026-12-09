@@ -1,7 +1,7 @@
 /**
  * A small in-memory stand-in for firebase-admin's Firestore, enough for
  * serverlib/auth.js and serverlib/mcp.js: doc and collection paths, equality
- * and array-contains queries, getAll, batches, merge, serverTimestamp and
+ * and array-contains queries, getAll, batches, merge, delete, serverTimestamp and
  * arrayUnion. Every write is logged in `writes`, so tests can check that a
  * request never touched anyone else's data.
  */
@@ -94,7 +94,7 @@ export class FakeFirestore {
             return [...before, ...value.values.filter(v => !before.includes(v))];
         }
         if (Array.isArray(value)) return value.map(v => this._resolve(v));
-        if (value && typeof value === 'object' && !(value instanceof FakeTimestamp)) {
+        if (value && typeof value === 'object' && !(value instanceof FakeTimestamp) && !(value instanceof Date)) {
             const out = {};
             Object.keys(value).forEach(key => { if (value[key] !== undefined) out[key] = this._resolve(value[key]); });
             return out;
@@ -115,6 +115,12 @@ export class FakeFirestore {
             if (data[key] !== undefined) after[key] = this._resolve(data[key], before[key]);
         });
         this.store.set(path, after);
+    }
+
+    /** @param {string} path */
+    _delete(path) {
+        this.writes.push({ op: 'delete', path });
+        this.store.delete(path);
     }
 
     /** @param {string} path @param {Object} data */
@@ -138,6 +144,7 @@ class FakeDocRef {
     async set(data, options) { this.db._set(this.path, data, options); }
     /** @param {Object} data */
     async update(data) { this.db._update(this.path, data); }
+    async delete() { this.db._delete(this.path); }
 }
 
 class FakeQuery {
@@ -188,5 +195,7 @@ class FakeBatch {
     set(ref, data, options) { this.ops.push(() => this.db._set(ref.path, data, options)); return this; }
     /** @param {FakeDocRef} ref @param {Object} data */
     update(ref, data) { this.ops.push(() => this.db._update(ref.path, data)); return this; }
+    /** @param {FakeDocRef} ref */
+    delete(ref) { this.ops.push(() => this.db._delete(ref.path)); return this; }
     async commit() { this.ops.forEach(op => op()); this.ops = []; }
 }

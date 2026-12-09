@@ -264,6 +264,8 @@ jobs:
           DATATHISTLE_REFRESH_TOKEN: ${{ secrets.DATATHISTLE_REFRESH_TOKEN }}
           SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
           SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
+          OAUTH_JWKS: ${{ secrets.OAUTH_JWKS }}
+          OAUTH_COOKIE_KEYS: ${{ secrets.OAUTH_COOKIE_KEYS }}
           PUSHOVER_TOKEN: ${{ secrets.PUSHOVER_TOKEN }}
           PUSHOVER_USER: ${{ secrets.PUSHOVER_USER }}
         run: |
@@ -329,6 +331,8 @@ jobs:
           seed_datathistle
           sync SPOTIFY_CLIENT_ID "$SERVICE_NAME-spotify-client-id"
           sync SPOTIFY_CLIENT_SECRET "$SERVICE_NAME-spotify-client-secret"
+          sync OAUTH_JWKS "$SERVICE_NAME-oauth-jwks"
+          sync OAUTH_COOKIE_KEYS "$SERVICE_NAME-oauth-cookie-keys"
           sync PUSHOVER_TOKEN PUSHOVER_TOKEN
           sync PUSHOVER_USER PUSHOVER_USER
 

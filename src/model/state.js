@@ -39,6 +39,10 @@ export class State {
      * @type {{fromName: string, message: string} | undefined} */
     share = undefined;
 
+    /** The sign-in request an AI agent started, on the consent screen (/connect/<id>).
+     * @type {string | undefined} */
+    connectId = undefined;
+
     /**
      * @param {UIView} view
      */

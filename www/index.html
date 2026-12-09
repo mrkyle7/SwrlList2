@@ -309,6 +309,43 @@
         </details>
       </div>
     </div>
+    <div id="connectView" class="hidden">
+      <div id="connect" class="swrlsContainer">
+        <div id="connectContent">
+          <p id="connectStatus" class="connectStatus" role="status" aria-live="polite">Checking this request…</p>
+          <div id="connectLogin" class="hidden">
+            <p class="connectStatus">An AI agent wants to use your Swrl List. Log in to see what it is asking for.</p>
+            <div class="connectButtons"><button type="button" id="connectLoginButton" class="connectApprove">Log in</button></div>
+          </div>
+          <div id="connectRequest" class="hidden">
+            <div class="connectWho">
+              <span id="connectIcon" class="connectIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0V8zM12 18v3"/></svg></span>
+              <div class="connectWhoText">
+                <h1 id="connectTitle" class="connectTitle" tabindex="-1">Connect an agent?</h1>
+                <p id="connectHost" class="connectHost"></p>
+                <span id="connectBadge" class="connectBadge"></span>
+              </div>
+            </div>
+            <p id="connectIntro" class="connectIntro"></p>
+            <h2 class="friendsHeading settingsHeading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4.5 4.5L19 7"/></svg>What it may do</h2>
+            <div id="connectScopes" class="settingsOptions"></div>
+            <div id="connectConfirm" class="settingsOptions connectConfirm hidden">
+              <label class="settingsOption">
+                <input type="checkbox" id="connectConfirmBox">
+                <span class="settingsOptionText"><span id="connectConfirmText" class="settingsOptionTitle"></span></span>
+              </label>
+            </div>
+            <p id="connectAccount" class="connectAccount"></p>
+            <p id="connectError" class="connectError hidden" role="alert"></p>
+            <div class="connectButtons">
+              <button type="button" id="connectApprove" class="connectApprove">Connect</button>
+              <button type="button" id="connectDeny" class="connectDeny">Cancel</button>
+            </div>
+            <p class="settingsNote">Only connect agents you trust. You can see and disconnect every connected agent in Settings.</p>
+          </div>
+        </div>
+      </div>
+    </div>
     <div id="aboutView" class="hidden">
       <article class="dictionary swrlsContainer">
         <header class="dictionaryHead">
@@ -462,6 +499,13 @@
               <p id="apiTokenError" class="apiTokenError hidden" role="alert"></p>
               <button type="submit" id="apiTokenCreate" class="apiTokenCreate">Make a token</button>
             </form>
+          </div>
+          <div id="connectedAgentsSection" class="friendsSection hidden">
+            <h2 class="friendsHeading settingsHeading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0V8zM12 18v3"/></svg>Connected agents</h2>
+            <div id="connectedAgentsList" class="settingsOptions" aria-live="polite">
+              <div class="settingsRow"><span class="settingsOptionText"><span class="settingsOptionHint">Loading your connected agents…</span></span></div>
+            </div>
+            <p class="settingsNote">AI agents you have let into your list by logging in, with no token to copy. Disconnect one and it stops working at once.</p>
           </div>
           <div id="appVersionSection" class="friendsSection">
             <h2 class="friendsHeading settingsHeading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.6"/><path d="M20 4v7h-7"/></svg>App version</h2>

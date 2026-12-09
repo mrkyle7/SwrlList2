@@ -167,8 +167,10 @@ async function revokeToken(db, uid, id, fieldValue) {
  * user. Sets req.uid.
  *
  * @param {() => {verifyIdToken: (token: string) => Promise<any>}} getAuth firebase-admin Auth
+ * @param {{anonymousMessage?: string}} [options] what an anonymous visitor is told
  */
-function requireFirebaseUser(getAuth) {
+function requireFirebaseUser(getAuth, options = {}) {
+  const anonymousMessage = options.anonymousMessage || 'Log in to make tokens';
   return async function (req, res, next) {
     const token = bearer(req.headers.authorization);
     // a PAT can never make or revoke tokens
@@ -178,7 +180,7 @@ function requireFirebaseUser(getAuth) {
     try {
       const decoded = await getAuth().verifyIdToken(token);
       if (!decoded || !decoded.uid || (decoded.firebase && decoded.firebase.sign_in_provider === 'anonymous')) {
-        return res.status(403).json({ error: 'Log in to make tokens' });
+        return res.status(403).json({ error: anonymousMessage });
       }
       req.uid = decoded.uid;
       next();

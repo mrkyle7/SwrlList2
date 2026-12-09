@@ -269,6 +269,17 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // ---------------------------------------------------------------------
+    // oauthArtifacts/{Model:id}: what the OAuth server (serverlib/oauth.js,
+    // oidc-provider) remembers: grants, codes, refresh tokens, sessions, device
+    // codes, and what Settings shows about a connected agent. Server only
+    // (firebase-admin bypasses these rules); no client may read or write them,
+    // not even the person they belong to.
+    // ---------------------------------------------------------------------
+    match /oauthArtifacts/{artifact} {
+      allow read, write: if false;
+    }
+
     // Everything else is denied.
     match /{document=**} {
       allow read, write: if false;

@@ -18,6 +18,8 @@ import { shortVersion } from '../model/update';
 import { emailAuthErrorMessage, signsInWithPasswordOnly } from '../model/emailAuth';
 import { createApiToken, listApiTokens, revokeApiToken } from '../actions/apiTokens';
 import { tokenHint } from '../model/apiTokens';
+import { disconnectAgent, listConnections } from '../actions/connections';
+import { connectionHint } from '../model/connect';
 
 export class Settings extends UIView {
     /**
@@ -110,6 +112,7 @@ function showSettings(firestore, stateController) {
     showAppVersion(thisVisit);
     hideMadeToken();
     showTokens(thisVisit);
+    showAgents(thisVisit);
     // the default is read with my entries; wait so the radio is not shown wrongly
     setRadios(undefined);
     setLayoutRadios(undefined);
@@ -233,6 +236,73 @@ function showTokens(thisVisit) {
             console.error(error);
             while (tokenList.firstChild) tokenList.removeChild(tokenList.firstChild);
             tokenList.appendChild(tokenRow("Couldn't load your tokens", 'Check your connection and open Settings again.'));
+        });
+}
+
+const agentsSection = document.getElementById('connectedAgentsSection');
+const agentsList = document.getElementById('connectedAgentsList');
+
+/**
+ * Connected agents: the AI agents let in by logging in (OAuth), each with Disconnect.
+ * The whole section stays hidden while the server has OAuth switched off.
+ *
+ * @param {number} thisVisit
+ */
+function showAgents(thisVisit) {
+    listConnections()
+        .then(({ enabled, connections }) => {
+            if (visit !== thisVisit) return;
+            agentsSection.classList.toggle('hidden', !enabled);
+            if (!enabled) return;
+            while (agentsList.firstChild) agentsList.removeChild(agentsList.firstChild);
+            if (connections.length === 0) {
+                agentsList.appendChild(tokenRow('No agents connected', 'When an AI agent asks to use your list, it shows up here.'));
+                return;
+            }
+            const now = new Date();
+            connections.forEach(connection => {
+                const row = tokenRow(connection.name, connectionHint(connection, now));
+                const disconnect = document.createElement('button');
+                disconnect.type = 'button';
+                disconnect.className = 'settingsRefresh apiTokenRevoke';
+                disconnect.textContent = 'Disconnect';
+                disconnect.setAttribute('aria-label', `Disconnect ${connection.name}`);
+                disconnect.addEventListener('click', () => disconnectOne(connection.id, connection.name, disconnect, thisVisit));
+                row.appendChild(disconnect);
+                agentsList.appendChild(row);
+            });
+        })
+        .catch(error => {
+            if (visit !== thisVisit) return;
+            // the section is an extra: if it cannot load, leave it out rather than show a broken one
+            console.error('Could not load the connected agents');
+            console.error(error);
+            agentsSection.classList.add('hidden');
+        });
+}
+
+/**
+ * Disconnects an agent, after asking: it stops working at once.
+ *
+ * @param {string} id
+ * @param {string} name
+ * @param {HTMLButtonElement} button
+ * @param {number} thisVisit
+ */
+function disconnectOne(id, name, button, thisVisit) {
+    if (!window.confirm(`Disconnect ${name}? It stops working at once. You can connect it again later.`)) return;
+    button.disabled = true;
+    button.textContent = 'Disconnecting…';
+    disconnectAgent(id)
+        .then(() => {
+            showToasterMessage(`Disconnected ${name}`);
+            if (visit === thisVisit) showAgents(thisVisit);
+        })
+        .catch(error => {
+            console.error(error);
+            showToasterMessage(`Couldn't disconnect ${name}`);
+            button.disabled = false;
+            button.textContent = 'Disconnect';
         });
 }
 
