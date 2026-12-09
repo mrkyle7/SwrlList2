@@ -36,7 +36,7 @@ async function world({ kind = 'public', scope = 'swrls:read swrls:write', enable
     put('GrantInfo', GRANT, 'alice', { clientId: AGENT, name: 'Agent', host: 'agent.example.org', verified: false, kind, scopes: scope.split(' ') });
     const accessToken = async (extra = {}, key = signing.privateKey) => new SignJWT({ client_id: AGENT, scope, grant_id: GRANT, ...extra })
         .setProtectedHeader({ alg: 'ES256', typ: 'at+jwt', kid: 'k1' })
-        .setIssuer(config.issuer).setAudience(config.resource).setSubject('alice')
+        .setIssuer(config.issuer).setAudience(config.resource).setSubject(extra.sub || 'alice')
         .setIssuedAt().setExpirationTime('10m').setJti('jti-' + Math.random()).sign(key);
     const delegation = await new SignJWT({ cnf: { jwk: delegatedJwk } })
         .setProtectedHeader({ alg: 'ES256', typ: 'poppy-delegation+jwt', kid: 'agent-1' })
@@ -57,14 +57,17 @@ describe('/mcp with OAuth access tokens', () => {
     /** @type {string} */ let base;
     /** @type {any} */ let w;
 
+    /** milliseconds added to the server's clock */
+    let skew = 0;
     async function start(options) {
+        skew = 0;
         w = await world(options);
         w.db.store.set('apiTokens/' + auth.hashToken(PAT), { uid: 'bob', scopes: ['swrls:read'], revoked: false });
         const express = (await import('express')).default;
         const app = express();
         app.use('/mcp', mcp.mcpRouter({
             getDb: () => w.db, fieldValue: fakeFieldValue, getLib: () => ({}), version: 'test',
-            oauth: w.config, oauthTesting: { fetchJson: w.fetchJson }
+            oauth: w.config, oauthTesting: { fetchJson: url => w.fetchJson(url), now: () => Date.now() + skew }
         }));
         await new Promise(resolve => { server = app.listen(0, () => resolve(undefined)); });
         base = `http://127.0.0.1:${server.address().port}/mcp`;
@@ -193,6 +196,47 @@ describe('/mcp with OAuth access tokens', () => {
 
         it('needs a good Poppy-Session and then works', async () => {
             expect((await call()).status).toBe(200);
+        });
+
+        const sessionDocs = () => [...w.db.store.entries()].filter(([, d]) => d.model === 'PoppySession');
+
+        it('starts a Session on first use and remembers it for the account (Poppy 5.3)', async () => {
+            expect((await call()).status).toBe(200);
+            expect((await call()).status).toBe(200);
+            const docs = sessionDocs();
+            expect(docs.length).toBe(1);
+            expect(docs[0][1]).toMatchObject({ accountId: 'alice', clientId: AGENT, ended: false });
+            // keyed by a hash, never the agent's sid or user ID in the clear
+            expect(docs[0][0]).not.toContain('sid-1');
+            expect(docs[0][1].expiresAt).toBeInstanceOf(Date);
+        });
+
+        it('answers session_ended after a day without use, and keeps answering it (Poppy 5.5)', async () => {
+            expect((await call()).status).toBe(200);
+            const [path, record] = sessionDocs()[0];
+            w.db.store.set(path, { ...record, lastUsedAt: Date.now() - 25 * 60 * 60 * 1000 });
+            skew = 61 * 1000; // past the per-instance cache
+            const later = () => ({ iat: Math.floor((Date.now() + skew) / 1000) });
+            const ended = await call({}, later());
+            expect(ended.status).toBe(400);
+            expect(await ended.json()).toEqual({ error: 'session_ended' });
+            expect(sessionDocs()[0][1].ended).toBe(true);
+            expect((await call({}, later())).status).toBe(400);
+            // a new sid is a new Session
+            expect((await call({}, { sid: 'sid-2', ...later() })).status).toBe(200);
+        });
+
+        it('ends a Session used with another account’s token (Poppy 5.4)', async () => {
+            expect((await call()).status).toBe(200);
+            const OTHER = 'h'.repeat(43);
+            w.put('Grant', OTHER, 'bob', { accountId: 'bob', clientId: AGENT });
+            w.put('GrantInfo', OTHER, 'bob', { clientId: AGENT, kind: 'poppy', scopes: ['swrls:read'] });
+            const mixed = await call({ sub: 'bob', grant_id: OTHER });
+            expect(mixed.status).toBe(400);
+            expect((await mixed.json()).error).toBe('session_ended');
+            // and alice cannot carry on in it either
+            expect((await call()).status).toBe(400);
+            expect((await call({ sub: 'bob', grant_id: OTHER }, { sid: 'sid-bob' })).status).toBe(200);
         });
 
         it('answers 400 invalid_session, not 401, when Poppy-Session is missing', async () => {

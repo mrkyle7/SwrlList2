@@ -650,6 +650,7 @@ describe('a Poppy agent (private_key_jwt) from sign-in to /mcp', () => {
     beforeEach(() => {
         documents[POPPY] = clientDocument(POPPY, {
             client_name: 'Poppy Agent', redirect_uris: [POPPY_CB],
+            grant_types: ['authorization_code', 'refresh_token', 'urn:ietf:params:oauth:grant-type:device_code'],
             token_endpoint_auth_method: 'private_key_jwt', token_endpoint_auth_signing_alg: 'ES256', jwks_uri: JWKS
         });
         documents[JWKS] = { keys: [agentJwk] };
@@ -733,6 +734,24 @@ describe('a Poppy agent (private_key_jwt) from sign-in to /mcp', () => {
             expect(back.searchParams.get('error')).toBe('invalid_scope');
             expect(back.searchParams.get('iss')).toBe(testConfig.issuer);
         }
+    });
+
+    it('is refused bad scopes at /device/auth, before any code is shown', async () => {
+        for (const scope of ['swrls:read admin', undefined]) {
+            const form = { ...(await assertionFields()), ...(scope ? { scope } : {}) };
+            const response = await fetch(base + '/oauth/device/auth', {
+                method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'x-forwarded-proto': 'https' },
+                body: new URLSearchParams(/** @type {any} */ (form))
+            });
+            expect(response.status, String(scope)).toBe(400);
+            const body = await response.json(); expect(body.error, JSON.stringify(body)).toBe('invalid_scope');
+        }
+        const good = await fetch(base + '/oauth/device/auth', {
+            method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'x-forwarded-proto': 'https' },
+            body: new URLSearchParams(/** @type {any} */ ({ ...(await assertionFields()), scope: 'swrls:read' }))
+        });
+        expect(good.status).toBe(200);
+        expect((await good.json()).user_code).toBeTruthy();
     });
 
     it('carries iss on a refusal too', async () => {

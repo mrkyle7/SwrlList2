@@ -72,7 +72,7 @@ same email, so you can pre-create users with the admin SDK and know their uids.
 | `messagingtokens` | the FCM token | `{ uid, token }` for push notifications; the owner only. |
 | `savedsearches` | auto id | User-saved searches for discover; owner only. |
 | `apiTokens` | SHA-256 of the token (hex) | Personal access tokens for the MCP server: `{ uid, label, scopes: ('swrls:read' \| 'swrls:write' \| 'swrls:social')[], createdAt, lastUsedAt, revoked }`. Never the token itself. **No client may read or write them** (rules: `allow read, write: if false`); only `server.js` does, with firebase-admin (`serverlib/auth.js`). Revoking sets `revoked: true`. |
-| `oauthArtifacts` | `encodeURIComponent('Model:id')` | The OAuth server's storage (`oidc-provider` sessions, codes, grants, refresh tokens, plus our `GrantInfo`): `{ model, id, payload, expiresAt (Date, TTL policy by hand), grantId, accountId, sessionUid, userCode, consumed }`. **No client access** (rules deny); server only (`serverlib/oauthAdapter.js`); account deletion removes docs by `accountId`. |
+| `oauthArtifacts` | `encodeURIComponent('Model:id')` | The OAuth server's storage (`oidc-provider` sessions, codes, grants, refresh tokens, plus our `GrantInfo` and `PoppySession` records, see `docs/mcp.md`): `{ model, id, payload, expiresAt (Date, TTL policy by hand), grantId, accountId, sessionUid, userCode, consumed }`. **No client access** (rules deny); server only (`serverlib/oauthAdapter.js`); account deletion removes docs by `accountId`. |
 | `swrlers/{uid}/mcp/searchResults` | | `{ results: SwrlData[], updated }`: the MCP tools' last 100 search results, so `add_swrl` saves exactly what the source said. Server only (falls to the catch-all deny). |
 
 ### Swrl shape (shared, see `src/model/swrl.js`)
