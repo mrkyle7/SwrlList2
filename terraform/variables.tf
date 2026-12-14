@@ -52,7 +52,7 @@ variable "secrets" {
 
 variable "oauth_enabled" {
   type        = bool
-  default     = false
+  default     = true
   description = <<-EOT
     Turns on OAuth sign-in for AI agents (serverlib/oauth.js: /oauth/*, the
     consent screen, and Settings' Connected agents). Off, those routes answer 404
