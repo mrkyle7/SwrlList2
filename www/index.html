@@ -309,6 +309,35 @@
         </details>
       </div>
     </div>
+    <div id="linkView" class="hidden">
+      <div class="swrlsContainer linkContent">
+        <p id="linkStatus" class="connectStatus" role="status" aria-live="polite">Reading the page…</p>
+        <section id="linkMatches" class="hidden" aria-live="polite">
+          <h2 id="linkMatchHeading" class="linkHeading"></h2>
+          <div id="linkMatchList" class="linkMatchList"></div>
+        </section>
+        <form id="linkForm" class="linkForm hidden" autocomplete="off">
+          <div class="linkPage">
+            <img id="linkImage" class="linkImage" alt="">
+            <div class="linkPageText">
+              <label for="linkTitle" class="linkLabel">Title</label>
+              <input type="search" id="linkTitle" class="linkTitle" maxlength="150" enterkeyhint="done" autocomplete="off">
+              <p id="linkSite" class="linkSite"></p>
+            </div>
+          </div>
+          <p id="linkNote" class="linkNote hidden"></p>
+          <fieldset class="linkCategoryField">
+            <legend class="linkLabel">Category</legend>
+            <div id="linkCategories" class="linkCategories"></div>
+            <p id="linkHint" class="linkHint" aria-live="polite"></p>
+          </fieldset>
+          <div class="connectButtons">
+            <button type="button" id="linkAdd" class="connectApprove">Add to your list</button>
+            <button type="button" id="linkOpen" class="connectDeny">See it first</button>
+          </div>
+        </form>
+      </div>
+    </div>
     <div id="connectView" class="hidden">
       <div id="connect" class="swrlsContainer">
         <div id="connectContent">
@@ -642,6 +671,7 @@
     <div id="messageContainer" class="hidden statusMessage">
       <img class="swrlSpinnerListCount loadingSpinner hidden" src="img/spinner.gif" />
       <p id="message">No Swrls found for category!</p>
+      <button type="button" id="pasteLink" class="pasteLink hidden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/></svg>Paste a link</button>
     </div>
 
     <div id="loadingSpinner" class="hidden statusMessage">

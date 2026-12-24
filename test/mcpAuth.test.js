@@ -87,7 +87,7 @@ describe('/mcp with OAuth access tokens', () => {
         const token = await w.accessToken();
         const response = await post(list, { Authorization: 'Bearer ' + token });
         expect(response.status).toBe(200);
-        expect(await toolNames(response)).toEqual(['add_swrl', 'get_my_list', 'pick_three_for_me', 'search_media', 'update_swrl_status']);
+        expect(await toolNames(response)).toEqual(['add_swrl', 'get_my_list', 'look_up_link', 'pick_three_for_me', 'search_media', 'update_swrl_status']);
     });
 
     it('gives the 401 a resource_metadata pointer, for PATs too, once OAuth is on', async () => {
@@ -111,7 +111,7 @@ describe('/mcp with OAuth access tokens', () => {
         await start();
         const response = await post(list, { Authorization: 'Bearer ' + PAT });
         expect(response.status).toBe(200);
-        expect(await toolNames(response)).toEqual(['get_my_list', 'pick_three_for_me', 'search_media']);
+        expect(await toolNames(response)).toEqual(['get_my_list', 'look_up_link', 'pick_three_for_me', 'search_media']);
         // a PAT missing a scope still gets the old error result, not a 403
         const denied = await post({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'add_swrl', arguments: { swrlID: 'TMDBMOVIE_1' } } }, { Authorization: 'Bearer ' + PAT });
         expect(denied.status).toBe(200);

@@ -20,6 +20,8 @@ import { hasSpotifyData } from '../model/musicMerge';
 import { useOwnedEntries } from '../search/listenSearch';
 import { attributionFor } from '../constants/Attribution';
 import { EAT, GO, LISTEN } from '../constants/Category';
+import { parseShare } from '../model/share';
+import { openShare } from './openShare';
 
 export class SearchView extends UIView {
     /**
@@ -55,6 +57,7 @@ const addToSavedSearchContent = document.getElementById('addToSavedSearchContent
 const searchBar = document.getElementById('swrlSearch');
 const messageContainer = document.getElementById('messageContainer');
 const message = document.getElementById('message');
+const pasteLink = document.getElementById('pasteLink');
 const searching = document.getElementById('searching');
 const loadingbar = searchResultsContainer.querySelector('.loadingbar');
 const searchingMessage = document.getElementById('searchingMessage');
@@ -213,6 +216,7 @@ function destroySearch() {
 function hideAllMessages() {
     messageContainer.classList.add('hidden');
     message.innerText = '';
+    pasteLink.classList.add('hidden');
     searching.classList.add('hidden');
     loadingbar.classList.add('hidden');
     searchingMessage.innerText = '';
@@ -244,8 +248,17 @@ export function initSearchBar(firestore, stateController) {
             searchBar.blur();
         }
     });
+    // straight from the clipboard where the browser lets us (it may ask); otherwise the box is ready for it
+    pasteLink.addEventListener('click', async () => {
+        const copied = navigator.clipboard && navigator.clipboard.readText ? await navigator.clipboard.readText().catch(() => '') : '';
+        if (openLink(copied, stateController)) return;
+        searchBar.focus();
+        showToasterMessage(copied ? 'Copy a link first, then paste it here' : 'Paste the link in the search box');
+    });
     searchBar.addEventListener('input', function (e) {
         e.preventDefault();
+        // a link pasted in: no need to wait for more typing
+        if (/** @type {InputEvent} */ (e).inputType === 'insertFromPaste' && openLink(searchBar.value, stateController)) return;
         runSearch(stateController, firestore);
     })
     // a new place to look searches again for what is typed
@@ -254,6 +267,26 @@ export function initSearchBar(firestore, stateController) {
     });
     // Listen's results take the id I already saved an album or podcast under, so it is never added twice
     useOwnedEntries(swrlID => getListEntry(swrlID));
+}
+
+/**
+ * A link in the search box (alone, or in what another app copied with it)
+ * is not words to search for: it opens what it links to.
+ *
+ * @param {string} text
+ * @param {StateController} stateController
+ * @return {boolean} whether there was a link
+ */
+function openLink(text, stateController) {
+    if (!parseShare({ text }).url) return false;
+    cancelCurrentSearch();
+    hideAllMessages();
+    addToSavedSearch.classList.add('hidden');
+    searchBar.value = '';
+    // coming back should show the search, not open the link again
+    stateController.currentState.searchTerms = '';
+    openShare({ text }, stateController, currentCategory);
+    return true;
 }
 
 function cancelCurrentSearch() {
@@ -272,6 +305,7 @@ function cancelCurrentSearch() {
 function showMessage(text) {
     hideAllMessages();
     messageContainer.classList.remove('hidden');
+    pasteLink.classList.remove('hidden');
     message.innerText = text;
 }
 
@@ -284,7 +318,12 @@ function runSearch(stateController, firestore) {
     cancelCurrentSearch();
     const searchText = searchBar.value;
     stateController.currentState.searchTerms = searchText;
-    if (searchText.length > 0) {
+    if (parseShare({ text: searchText }).url) {
+        // a link typed by hand: when the typing stops
+        hideAllMessages();
+        addToSavedSearch.classList.add('hidden');
+        searchDelay = setTimeout(() => openLink(searchBar.value, stateController), 900);
+    } else if (searchText.length > 0) {
         hideAllMessages();
         addToSavedSearch.classList.remove('hidden');
         addToSavedSearchContent.innerText = `Save "${searchText}" to search later`;
@@ -398,7 +437,7 @@ function processResults(results, firestore, searchText, stateController, failed 
             || result.type.id === stateController.currentState.typeFilter.value
     })
     if (results.length == 0) {
-        showMessage(failed.length > 0 ? "Couldn't search right now. Try again in a moment." : 'No results found for ' + searchText);
+        showMessage(failed.length > 0 ? "Couldn't search right now. Try again in a moment." : `No results found for ${searchText}. If you have a link to it, add it from that.`);
     } else {
         // some sources answered: show what they found, and say what is missing
         if (failed.length > 0) showToasterMessage(searchFailureText(failed), { kind: 'warning' });

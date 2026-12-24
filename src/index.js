@@ -31,9 +31,7 @@ import { initMessaging } from './firebase/messaging';
 import { Collection } from './constants/Collection';
 import { Swrl } from './model/swrl';
 import { Category, WATCH, LISTEN, READ, PLAY, EAT, GO, ALL } from './constants/Category';
-import { parseShare } from './model/share';
-import { resolveSharedLink } from './search/sharedLink';
-import { showToasterMessage } from './components/toaster';
+import { openShare } from './views/openShare';
 import { inboxReady } from './listeners/recommendations';
 import { getSwrler } from './firebase/swrler';
 import { initSearchClearButtons } from './components/searchClear';
@@ -149,7 +147,7 @@ const app = {
                         searchEverythingRoute(originalParams.get('q') || '');
                         break;
                     case 'share':
-                        shareRoute(originalParams, firestore);
+                        shareRoute(originalParams);
                         break;
                     case 'friends':
                         friendsRoute(startState);
@@ -221,18 +219,6 @@ function listRoute(category) {
  *
  * @param {string} searchText
  */
-/**
- * @param {Category} category
- * @param {string} searchText
- */
-function categorySearchRoute(category, searchText) {
-    const state = new State(stateController.searchView);
-    state.selectedCategory = category;
-    state.searchTerms = searchText;
-    document.getElementById('loadingView').classList.add('hidden');
-    stateController.changeState(state);
-}
-
 function searchEverythingRoute(searchText) {
     const state = new State(stateController.searchView);
     state.selectedCategory = ALL;
@@ -242,47 +228,14 @@ function searchEverythingRoute(searchText) {
 }
 
 /**
- * Something shared to the app from another app (the manifest's share_target).
- * A link we recognise (model/share.js: IMDb, TMDB, Open Library, Amazon books,
- * Apple Music and Podcasts, BoardGameGeek) opens that swrl's page, ready to add
- * or recommend; one whose address carries a title (Goodreads, Letterboxd,
- * Steam, Spotify via its oEmbed title) searches that category for it.
- * Anything else becomes a search of every source for the shared words.
+ * Something shared to the app from another app (the manifest's share_target,
+ * or the iPhone Shortcut): see views/openShare.js.
  *
  * @param {URLSearchParams} params title, text and url, as the sharing app gave them
- * @param {import('firebase/firestore').Firestore} firestore
  */
-async function shareRoute(params, firestore) {
-    const { link, query } = parseShare({ title: params.get('title'), text: params.get('text'), url: params.get('url') });
-    if (link) {
-        document.getElementById('loadingView').classList.remove('hidden');
-        try {
-            const target = await resolveSharedLink(link);
-            if (target && target.search) {
-                categorySearchRoute(target.search.category, target.search.query);
-                return;
-            }
-            const shared = target && target.swrl;
-            if (shared) {
-                // The stored doc, when someone already has it, carries the counts.
-                const docSnapshot = await getDocFast(doc(firestore, Collection.SWRLS, shared.swrlID)).catch(() => undefined);
-                const swrl = docSnapshot && docSnapshot.exists() ? Swrl.fromFirestore(docSnapshot.data()) : shared;
-                const state = new State(stateController.swrlView);
-                state.swrl = swrl;
-                state.selectedCategory = swrl.category;
-                document.getElementById('loadingView').classList.add('hidden');
-                stateController.changeState(state);
-                return;
-            }
-        } catch (error) {
-            console.error('Could not open the shared link');
-            console.error(error);
-        }
-        showToasterMessage(query ? "Couldn't open that link, searching instead" : "Couldn't open that link");
-    } else if (!query) {
-        showToasterMessage("Couldn't find anything to search for in what was shared");
-    }
-    searchEverythingRoute(query);
+function shareRoute(params) {
+    document.getElementById('loadingView').classList.add('hidden');
+    openShare({ title: params.get('title'), text: params.get('text'), url: params.get('url') }, stateController);
 }
 
 function recommendationsRoute() {

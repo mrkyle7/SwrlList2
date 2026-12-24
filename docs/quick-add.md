@@ -18,6 +18,10 @@ them changes; the code is described in the skills (`swrl-architecture`,
   button") straight to Search everything, or a swirl you hold and slide to a
   category.
 - **Results arrive as each source answers**, with my own matching swrls first.
+- **Paste any link** into a search box (or "Paste a link" on an empty search):
+  a known site opens that swrl; any other page opens "Add from a link", which
+  guesses its title and category (both can be changed) and shows what we already
+  have that may be the same thing.
 - **Add from the result**: the add button on every card, with Undo in the toast.
 
 ## Android (installed app)
@@ -28,8 +32,9 @@ them changes; the code is described in the skills (`swrl-architecture`,
   the search box.
 - **Share from another app** (a Spotify or Apple Music album or podcast link opens that very one, joined with its twin on the other service; Chrome, IMDb, Goodreads, Letterboxd, Spotify,
   Apple Music, BoardGameGeek, Steam, Amazon, Netflix, ...) and pick Swrl List.
-  Links we know open the swrl's page, ready to add; others search the right
-  category for the title, or everything for the shared words.
+  Links we know open the swrl's page, ready to add; Goodreads and Letterboxd search
+  the right category; any other page opens "Add from a link"; words without a link
+  search everything.
 - `launch_handler` asks Chrome to reuse an open Swrl List window for a
   shortcut or a share instead of starting another one (where Chrome supports
   it).
@@ -45,8 +50,8 @@ Two stand-ins:
 
 **2. "Add to Swrl" in the share sheet, with the Shortcuts app.** It opens
 `/share` in Safari with what was shared, which then works exactly as the
-Android share target does (recognised links open the swrl; anything else is
-searched).
+Android share target does (recognised links open the swrl; any other link opens
+"Add from a link"; words are searched).
 
 1. Open **Shortcuts** → **+** (new shortcut), name it **Add to Swrl**.
 2. Tap the **ⓘ** (details) → turn on **Show in Share Sheet**. In "Receive",

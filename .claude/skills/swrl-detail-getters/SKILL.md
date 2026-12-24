@@ -39,8 +39,20 @@ kinds) and `src/search/sharedLink.js` (`resolveSharedLink`) says where it leads:
 | Goodreads, Letterboxd, Steam | a search of Read / Watch / Play for the title in the address (`slugWords`) |
 | Spotify album/show/episode/track | an album or show opens that very one, joined with its Apple Music twin (`spotifyItemOf`, `musicSwrl`); tracks and episodes, a Listen search for the title from `/api/v1/oembed/spotify` (server.js; Spotify's public oEmbed, no key, Spotify URLs only) |
 
+**Any other page** (3.48.0, type `LINK` 10, in any category) opens "Add from a
+link" (`views/openShare.js` → `views/addFromLink.js`; the MCP tool
+`look_up_link` uses the same `search/linkLookup.js`). `serverlib/linkPage.js`
+(`/api/v1/link`) reads what the page says about itself; `model/linkPage.js` (pure,
+`test/linkPage.test.js`) guesses by weight: schema.org type, `og:type`, known
+sites (`SITES`), dates, words in the address, title and description. To teach it a
+site, add its host to `SITES`. `linkMatches` finds the same thing among my
+entries, swrls saved from the page (`details.page.key`) or by title
+(`details.page.titleKey`), and the category's source. `publicUrl` strips tracking
+and private parameters: saved swrls are public. Steam links go here too while
+BGG is paused.
+
 `item` links use each Type's `DetailGetter` and its swrl-id prefix
-(`ITEM_TYPES`). Anything else becomes an `ALL` search for the shared words,
+(`ITEM_TYPES`). Words without a link become an `ALL` search,
 without the sharing app's wording ("Check out … on Goodreads"). A manifest can
 declare only one share target. To recognise another site, extend
 `recogniseLink` and `resolveSharedLink`. How people use this, and the iOS
@@ -104,6 +116,7 @@ across types**. The pattern is `<SOURCE>_<source-id>` (built in `src/search/*`):
 - `GEEK<type.geekType>_<bggId>` - board games and video games (BGG)
 - `GPLACE_<googlePlaceId>` - places to eat (Google Places)
 - `DTEVENT_<dataThistleEventUuid>` - theatre and shows (Data Thistle)
+- `LINK_<categoryId>_<words>_<hash>` - a web page (`linkSwrlID`): from its address without tracking, the category and the title, so correcting either makes another swrl and never changes someone else's
 
 When two users save "the same thing", they must produce identical `swrlID`s:
 that is how their list entries point at the single shared `swrls` doc (details
