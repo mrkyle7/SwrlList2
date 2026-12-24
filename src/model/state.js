@@ -43,6 +43,11 @@ export class State {
      * @type {string | undefined} */
     connectId = undefined;
 
+    /** The page being added, on "Add from a link": what was shared with it, the category it was
+     * pasted into, and what was chosen so far (kept for coming back to the screen).
+     * @type {{url: string, words?: string, categoryID?: number, choice?: {categoryID?: number, title: string, picked: boolean}} | undefined} */
+    link = undefined;
+
     /**
      * @param {UIView} view
      */

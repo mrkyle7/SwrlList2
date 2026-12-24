@@ -11,6 +11,7 @@ import { SpotifyAlbumGetter } from "../detailGetters/spotifyAlbumGetter";
 import { SpotifyShowGetter } from "../detailGetters/spotifyShowGetter";
 import { MusicDetailGetter } from "../detailGetters/musicGetter";
 import { GooglePlaceGetter } from "../detailGetters/googlePlaceGetter";
+import { LinkPageGetter } from "../detailGetters/linkPageGetter";
 import { DataThistleEventGetter } from "../detailGetters/dataThistleEventGetter";
 
 export class Type extends Constant {
@@ -108,7 +109,19 @@ export const SHOW = new Type(
     DATATHISTLE_ATTRIBUTION
 )
 
-export const types = Object.freeze([FILM, TV, BOOK, PODCAST, ALBUM, BOARDGAME, VIDEOGAME, RESTAURANT, SHOW])
+/**
+ * Something added from its web page (model/linkPage.js), in whichever
+ * category it belongs to; its card says what kind it is ("Exhibition").
+ */
+export const LINK = new Type(
+    10,
+    'LINK',
+    'link',
+    null,
+    new LinkPageGetter()
+)
+
+export const types = Object.freeze([FILM, TV, BOOK, PODCAST, ALBUM, BOARDGAME, VIDEOGAME, RESTAURANT, SHOW, LINK])
 
 export const typeFromId =
     /**
@@ -134,8 +147,9 @@ export const typeLabel = (type) => type.displayName.charAt(0).toUpperCase() + ty
  * ("Film", "Board game").
  *
  * @param {Type} type
- * @param {{place?: {kind?: string}, music?: {kind?: string}}} [details]
+ * @param {{page?: {kind?: string}, place?: {kind?: string}, music?: {kind?: string}}} [details]
  * @return {string}
  */
-export const swrlKind = (type, details) => (details && details.place && details.place.kind)
+export const swrlKind = (type, details) => (details && details.page && details.page.kind)
+    || (details && details.place && details.place.kind)
     || (details && details.music && details.music.kind) || typeLabel(type);

@@ -1,4 +1,5 @@
 import { categoryWords } from './categoryWords';
+import { linkFrom } from './linkPage';
 
 /**
  * Reading what another app shared with Swrl List (the PWA share target), or
@@ -158,7 +159,7 @@ function withoutSharePhrases(words) {
  * `text`, sometimes after a sentence, and leaves `url` empty.
  *
  * @param {{title?: string | null, text?: string | null, url?: string | null}} shared
- * @return {{link: SharedLink | undefined, query: string}}
+ * @return {{link: SharedLink | undefined, query: string, url: string | undefined}} url: the page to read when we do not know the site
  */
 export function parseShare(shared) {
     const title = (shared.title || '').trim();
@@ -173,7 +174,8 @@ export function parseShare(shared) {
     }
     const words = (/** @type {string} */ value) => withoutSharePhrases(value.replace(URL_PATTERN, ' ').replace(/\s+/g, ' ').trim());
     const query = (words(text) || words(title)).substring(0, MAX_QUERY_LENGTH).trim();
-    return { link, query };
+    const page = links.map(linkFrom).find(Boolean);
+    return { link, query, url: page };
 }
 
 

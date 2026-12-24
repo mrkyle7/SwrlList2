@@ -8,6 +8,7 @@ const places = require('./serverlib/places');
 const datathistle = require('./serverlib/datathistle');
 const datathistleAuth = require('./serverlib/datathistleAuth');
 const spotify = require('./serverlib/spotify');
+const linkPage = require('./serverlib/linkPage');
 const firebaseAdmin = require('./serverlib/firebaseAdmin');
 const tokens = require('./serverlib/auth');
 const mcp = require('./serverlib/mcp');
@@ -352,6 +353,35 @@ app.get('/api/v1/go/event', function (req, res) {
   }
   relayGo(res, 'go:event:' + id, 'event', '/v1/event/' + id,
     json => datathistle.slimEvent(json, { withVenues: true }), 'go event');
+});
+
+// --- Any web page: adding from a link -----------------------------------------------
+// serverlib/linkPage.js reads what a page says about itself (as a link preview
+// does), safely: the address comes from anyone. Answers cached for 6 hours;
+// addresses stay out of the logs (only the site is named). The MCP tools ask
+// over loopback, where /mcp's own limits apply.
+const linkCaps = new places.DailyCaps(linkPage.DAILY_CAPS);
+const linkLimit = new tokens.RateLimit(linkPage.PER_MINUTE);
+
+app.get('/api/v1/link', async function (req, res) {
+  const url = linkPage.cleanUrl(req.query.url);
+  if (!url) return res.status(400).json({ error: 'Not a web address we can open' });
+  const cacheKey = 'link:' + url;
+  const cached = proxyCache.get(cacheKey);
+  if (cached && cached.expires > Date.now()) return res.type('application/json').send(cached.body);
+  const loopback = /^(::1|(::ffff:)?127\.)/.test(req.socket.remoteAddress || '');
+  if (!loopback && !linkLimit.take(req.ip || '')) return res.status(429).json({ error: 'Too many links at once. Try again in a minute.' });
+  if (!linkCaps.take('page')) return res.status(503).json({ error: 'Reading links is busy today' });
+  try {
+    const page = await linkPage.fetchPage(url.toString());
+    const body = JSON.stringify(linkPage.pageFacts(page.html, page.url));
+    if (proxyCache.size >= PROXY_CACHE_MAX_ENTRIES) proxyCache.delete(proxyCache.keys().next().value);
+    proxyCache.set(cacheKey, { expires: Date.now() + PROXY_CACHE_TTL_MS, body });
+    return res.type('application/json').send(body);
+  } catch (error) {
+    console.error(`Could not read a link on ${url.hostname}: ${error.message}`);
+    return res.status(502).json({ error: 'Could not read that page' });
+  }
 });
 
 // --- Spotify: Listen's other source (albums and podcasts) ------------------------

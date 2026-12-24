@@ -104,6 +104,7 @@ Personal Agent Protocol), with no token to copy. The authorization server is
 | Scope (Settings words) | Tool | What it does |
 | --- | --- | --- |
 | `swrls:read` (See your list) | `search_media` | Searches a category (`Watch`, `Read`, `Listen`, `Play`, `Eat`, `Go`) with the app's own search code. Eat and Go need `where` (a town or city, or `lat,lon`). Results carry the `swrlID` the other tools take, and whether it is on my list. |
+| | `look_up_link` | Any web link (an exhibition, event, article, shop or film page): reads the page, guesses its category and title, and gives a `swrlID` for it, plus `alreadyKnown` (the same thing on my list, saved by others, or in our sources) and `next`, what to do. Links our sources know (IMDb, Apple Music, ...) answer `bestMatch`. Adds nothing. An optional `category` corrects the guess. Eat and Go sources are only asked when the page names a town. |
 | | `get_my_list` | My list, most recently changed first; filters: `category`, `status` (`Later`, `In progress`, `Done`, `Loved`), `labels` (all of them), `swrledToMe`, `limit` (50, at most 200). |
 | | `pick_three_for_me` | The app's Pick for me: three from Later, at random, swrls from friends three times as likely (`SWRLED_WEIGHT` in `src/model/taste.js`); narrow by `category`, `type`, `labels`, `swrledOnly`. |
 | `swrls:write` (Add and change) | `add_swrl` | Puts a swrl on my list (Later) with my default visibility, optionally a private note and labels. Something already on the list keeps its status. |
@@ -127,9 +128,14 @@ A token only lists, and may only call, the tools its scopes allow.
   `SWRL_ID` before they go in a path; friends come from the caller's own
   friends list.
 - **No details from the assistant:** `add_swrl` takes only a `swrlID` and saves
-  what `search_media` found (kept in `swrlers/{uid}/mcp/searchResults`) or what
+  what `search_media` or `look_up_link` found (kept in `swrlers/{uid}/mcp/searchResults`) or what
   is already saved. A shared `swrls/{id}` doc's existing details are never
   replaced, and no write to it carries counts or uids.
+- **Links:** `look_up_link` takes only an address and a category. The page is read by
+  our own `/api/v1/link` (public https addresses only, checked on every redirect),
+  and its title and details come from the page, so an assistant cannot make them
+  up; a corrected category is a different `swrlID`, so nobody else's swrl changes.
+  Page text is other people's words: it is returned as data only.
 - **Limits:** 120 requests a minute per token; 50 swrls to friends a day per
   person (both in memory, per instance); the third-party daily caps apply as
   for the app (searches go through the same `/api/v1/*` routes over loopback).

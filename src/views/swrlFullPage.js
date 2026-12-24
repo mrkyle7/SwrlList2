@@ -1,4 +1,4 @@
-import { swrlKind } from '../constants/Type';
+import { LINK, swrlKind } from '../constants/Type';
 import { addReplies, cancelReplyListeners } from '../components/recommendationReplies';
 import { pageAttributionFor } from '../constants/Attribution';
 import { myGenres } from '../model/myGenres';
@@ -578,6 +578,8 @@ async function renderFriends(swrl, firestore, stateController) {
 }
 
 function updateDetails(swrl, swrlExists, firestore, stateController) {
+    // added from its web page: what was checked then is what there is
+    if (swrl.type === LINK) return;
     detailController = new AbortController();
     searchId = Math.random();
     loadingbar.classList.remove('hidden');

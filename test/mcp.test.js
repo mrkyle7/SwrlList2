@@ -6,6 +6,8 @@ import mcp from '../serverlib/mcp.js';
 // @ts-ignore CommonJS module shared with server.js
 import auth from '../serverlib/auth.js';
 import * as lib from '../src/mcp/swrlLib.js';
+import { guessLink } from '../src/model/linkPage.js';
+import { linkSwrl } from '../src/search/linkLookup.js';
 import { pickWeighted as appPickWeighted, SWRLED_WEIGHT } from '../src/model/taste.js';
 import { FakeFirestore, FakeTimestamp, fakeFieldValue } from './fakeAdminFirestore.js';
 
@@ -110,10 +112,10 @@ describe('scopes', () => {
     it('a token sees only the tools its scopes allow', async () => {
         const db = seed();
         const names = async (scopes) => (await (await connect(context(db, scopes))).listTools()).tools.map(t => t.name).sort();
-        expect(await names(['swrls:read'])).toEqual(['get_my_list', 'pick_three_for_me', 'search_media']);
+        expect(await names(['swrls:read'])).toEqual(['get_my_list', 'look_up_link', 'pick_three_for_me', 'search_media']);
         expect(await names(['swrls:write'])).toEqual(['add_swrl', 'update_swrl_status']);
         expect(await names(['swrls:social'])).toEqual(['list_friends', 'swrl_to_friend']);
-        expect(await names(ALL_SCOPES)).toHaveLength(7);
+        expect(await names(ALL_SCOPES)).toHaveLength(8);
     });
 
     it('and cannot call the others, even directly', async () => {
@@ -129,13 +131,69 @@ describe('scopes', () => {
         const tools = (await (await connect(context(seed(), ALL_SCOPES))).listTools()).tools;
         const byName = Object.fromEntries(tools.map(t => [t.name, t]));
         expect(byName.swrl_to_friend.annotations).toMatchObject({ destructiveHint: true, readOnlyHint: false });
-        ['search_media', 'get_my_list', 'pick_three_for_me', 'list_friends'].forEach(name => expect(byName[name].annotations.readOnlyHint).toBe(true));
+        ['search_media', 'look_up_link', 'get_my_list', 'pick_three_for_me', 'list_friends'].forEach(name => expect(byName[name].annotations.readOnlyHint).toBe(true));
     });
 
     it('no tool takes a uid', () => {
         mcp.TOOLS.forEach(tool => {
             Object.keys(tool.config.inputSchema).forEach(key => expect(key.toLowerCase()).not.toMatch(/uid|userid|user_id/));
         });
+    });
+});
+
+describe('look_up_link', () => {
+    const URL = 'https://tickets.example/experience/larger-than-life?utm_source=x';
+    const guess = guessLink({ url: URL, title: 'Larger Than Life tickets', site: 'Tickets', things: [{ types: ['ExhibitionEvent'], name: 'Larger Than Life', town: 'London' }] });
+    const page = linkSwrl(guess, 7, guess.title).toPartialFireStoreData();
+    const theirs = { swrlID: 'DTEVENT_1', type: 9, category: 7, details: { ...details('1', 'Larger Than Life'), show: { kind: 'Exhibition', town: 'London' } } };
+    const looking = (found) => ({ lookUpLink: async () => ({ guess, categoryId: 7, page, candidates: [], ...found }) });
+
+    it('gives the page a swrlID that add_swrl takes, with details only from the page', async () => {
+        const db = seed();
+        const client = await connect(context(db, ALL_SCOPES, looking({})));
+        const answer = await call(client, 'look_up_link', { url: URL, title: 'Injected' });
+        expect(answer.page).toMatchObject({ title: 'Larger Than Life', category: 'Go', type: 'Exhibition', onMyList: 'Not on list', categoryConfidence: 'sure', link: 'https://tickets.example/experience/larger-than-life' });
+        expect(answer.next).toContain('add_swrl');
+        expect(await call(client, 'add_swrl', { swrlID: answer.page.swrlID })).toMatchObject({ added: true, status: 'Later' });
+        expect(db.data('swrls/' + answer.page.swrlID).details.title).toBe('Larger Than Life');
+        expectOnlyOwnWrites(db);
+        expectCleanSharedWrites(db);
+        // and again: nothing to add
+        expect((await call(client, 'look_up_link', { url: URL })).next).toContain('already on the list');
+    });
+
+    it('prefers the same thing from a source, and says when it is mine', async () => {
+        const db = seed();
+        const client = await connect(context(db, ALL_SCOPES, looking({ candidates: [theirs] })));
+        const answer = await call(client, 'look_up_link', { url: URL });
+        expect(answer.alreadyKnown[0]).toMatchObject({ swrlID: 'DTEVENT_1', match: 'probably the same', onMyList: 'Not on list' });
+        expect(answer.next).toContain('DTEVENT_1');
+        await call(client, 'add_swrl', { swrlID: 'DTEVENT_1' });
+        expect((await call(client, 'look_up_link', { url: URL })).next).toBe('It is already on the list as DTEVENT_1: nothing to add.');
+    });
+
+    it('finds what someone else saved from that page, but never whose it is', async () => {
+        const db = seed();
+        db.store.set('swrls/LINK_7_other', { ...page, swrlID: 'LINK_7_other', details: { ...page.details, title: 'Aardman show' } });
+        const answer = await call(await connect(context(db, ['swrls:read'], looking({}))), 'look_up_link', { url: URL });
+        expect(answer.alreadyKnown).toHaveLength(1);
+        expect(answer.alreadyKnown[0].swrlID).toBe('LINK_7_other');
+        expect(JSON.stringify(answer)).not.toContain('bob');
+    });
+
+    it('asks when it cannot tell, and says what is wrong', async () => {
+        const db = seed();
+        const unknown = await call(await connect(context(db, ALL_SCOPES, looking({ page: undefined, categoryId: undefined }))), 'look_up_link', { url: URL });
+        expect(unknown.next).toContain('with a category');
+        const client = await connect(context(db, ALL_SCOPES, { lookUpLink: async () => { throw new Error('secret detail'); } }));
+        expect((await call(client, 'look_up_link', { url: 'Dune' })).error).toContain('https://');
+        expect((await call(client, 'look_up_link', { url: URL })).error).not.toContain('secret');
+        expect((await call(client, 'search_media', { query: URL, category: 'Go' })).error).toContain('look_up_link');
+    });
+
+    it('an exact link is that very thing', async () => {
+        const answer = await call(await connect(context(seed(), ALL_SCOPES, { lookUpLink: async () => ({ exact: searchResults[0], candidates: [] }) })), 'look_up_link', { url: 'https://www.imdb.com/title/tt0078748/' });
+        expect(answer.bestMatch).toMatchObject({ swrlID: 'TMDBMOVIE_100', match: 'exact', onMyList: 'Not on list' });
     });
 });
 
@@ -407,7 +465,7 @@ describe('the /mcp endpoint', () => {
         expect((await init.json()).result.serverInfo.name).toBe('swrl-list');
         const list = await post({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, headers);
         const tools = (await list.json()).result.tools.map(t => t.name).sort();
-        expect(tools).toEqual(['get_my_list', 'pick_three_for_me', 'search_media']);
+        expect(tools).toEqual(['get_my_list', 'look_up_link', 'pick_three_for_me', 'search_media']);
         const listed = await post({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'get_my_list', arguments: { status: 'Done' } } }, headers);
         const body = await listed.json();
         expect(JSON.parse(body.result.content[0].text).items.map(i => i.swrlID)).toEqual(['OPENLIBRARY-ISBN_3']);

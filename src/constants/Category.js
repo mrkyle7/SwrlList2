@@ -127,7 +127,7 @@ export const ALL = new Category(
     'Nothing here.',
     'Nothing here.',
     'Search films, TV, books, music, podcasts and games all at once',
-    'Search everything',
+    'Search, or paste a link',
     new AllSearch(),
     '#FF2E63',
     'img/search-24px-white.svg',

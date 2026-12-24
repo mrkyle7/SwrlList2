@@ -57,7 +57,7 @@ function pathsFor(uid) {
     entries: `${user}/listEntries`,
     labels: `${user}/labels`,
     friends: `${user}/friends`,
-    /** search_media's latest results, so add_swrl never takes details from the assistant */
+    /** what search_media and look_up_link last found, so add_swrl never takes details from the assistant */
     searchCache: `${user}/mcp/searchResults`,
     /** @param {string} swrlID */
     comments: (swrlID) => `${user}/privateComments/${swrlID}/comments`
@@ -70,7 +70,7 @@ function pathsFor(uid) {
  */
 function checkSwrlID(swrlID) {
   if (typeof swrlID !== 'string' || !SWRL_ID.test(swrlID)) {
-    throw new ToolError('That is not a swrlID. Use one from search_media or get_my_list.');
+    throw new ToolError('That is not a swrlID. Use one from search_media, look_up_link or get_my_list.');
   }
   return swrlID;
 }
@@ -287,12 +287,39 @@ function entryItem(ctx, entry, labels, swrledBy) {
  * @property {any} lib dist-server/swrlLib.cjs (or src/mcp/swrlLib.js in tests)
  * @property {{serverTimestamp: () => any, arrayUnion: (...values: any[]) => any}} fieldValue
  * @property {(search: {categoryId: number, query: string, where?: string}) => Promise<{results: any[], failed: string[]}>} search
+ * @property {(link: {url: string, categoryId?: number}) => Promise<any>} lookUpLink lib.lookUpLink
  * @property {() => number} random
  * @property {DailyCounter} [socialLimit]
  */
 
+/**
+ * Keeps what a source said, so add_swrl can save exactly that, and says what
+ * my own entry for each is.
+ *
+ * @param {Context} ctx
+ * @param {any[]} results {type, category, swrlID, details}, ids already checked
+ * @returns {Promise<any[]>} my stored entry for each, or undefined
+ */
+async function rememberResults(ctx, results) {
+  if (results.length === 0) return [];
+  const paths = pathsFor(ctx.uid);
+  const cacheRef = ctx.db.doc(paths.searchCache);
+  const cached = await cacheRef.get();
+  const before = cached.exists && Array.isArray(cached.data().results) ? cached.data().results : [];
+  const ids = new Set(results.map(data => data.swrlID));
+  const kept = [...results.map(data => ({ type: data.type, category: data.category, swrlID: data.swrlID, details: data.details })),
+    ...before.filter(data => data && !ids.has(data.swrlID))].slice(0, SEARCH_CACHE_SIZE);
+  await cacheRef.set({ results: kept, updated: ctx.fieldValue.serverTimestamp() });
+  const entries = await ctx.db.getAll(...results.map(data => ctx.db.doc(`${paths.entries}/${data.swrlID}`)));
+  return entries.map(entry => (entry && entry.exists ? entry.data() : undefined));
+}
+
+/** @param {any} data */
+const usable = data => data && typeof data.swrlID === 'string' && SWRL_ID.test(data.swrlID) && data.details;
+
 /** @param {Context} ctx @param {{query: string, category: string, where?: string}} args */
 async function searchMediaTool(ctx, args) {
+  if (ctx.lib.linkFrom(args.query)) throw new ToolError('That is a link: use look_up_link for it.');
   const categoryId = CATEGORY_IDS[args.category];
   if ((categoryId === CATEGORY_IDS.Eat || categoryId === CATEGORY_IDS.Go) && !(args.where || '').trim()) {
     throw new ToolError(`${args.category} needs "where": a town or city, or "lat,lon".`);
@@ -305,28 +332,90 @@ async function searchMediaTool(ctx, args) {
     throw new ToolError('Search is not available right now: ' + String(error.message || error).slice(0, 200));
   }
   const results = (answer.results || [])
-    .filter(data => data && typeof data.swrlID === 'string' && SWRL_ID.test(data.swrlID) && data.details)
+    .filter(usable)
     .slice(0, MAX_SEARCH_RESULTS);
-  const paths = pathsFor(ctx.uid);
-  let entries = [];
-  if (results.length > 0) {
-    // remember them, so add_swrl can save exactly what the source said
-    const cacheRef = ctx.db.doc(paths.searchCache);
-    const cached = await cacheRef.get();
-    const before = cached.exists && Array.isArray(cached.data().results) ? cached.data().results : [];
-    const ids = new Set(results.map(data => data.swrlID));
-    const kept = [...results.map(data => ({ type: data.type, category: data.category, swrlID: data.swrlID, details: data.details })),
-      ...before.filter(data => data && !ids.has(data.swrlID))].slice(0, SEARCH_CACHE_SIZE);
-    await cacheRef.set({ results: kept, updated: ctx.fieldValue.serverTimestamp() });
-    entries = await ctx.db.getAll(...results.map(data => ctx.db.doc(`${paths.entries}/${data.swrlID}`)));
-  }
+  const entries = await rememberResults(ctx, results);
   return {
     results: results.map((data, i) => {
-      const entry = entries[i] && entries[i].exists ? entries[i].data() : undefined;
-      return { ...ctx.lib.describeSwrl(data), onMyList: statusOf(ctx.lib, entry) };
+      return { ...ctx.lib.describeSwrl(data), onMyList: statusOf(ctx.lib, entries[i]) };
     }),
     ...(answer.failed && answer.failed.length ? { unavailable: answer.failed } : {}),
     ...(results.length === 0 ? { note: 'Nothing found. Try other words, or another category.' } : {})
+  };
+}
+
+/** @param {number} id */
+const categoryName = id => CATEGORY_NAMES.find(name => CATEGORY_IDS[name] === id);
+
+/**
+ * What a link is about, and whether we have that thing already. The app does
+ * the same when a link is pasted or shared (src/views/addFromLink.js).
+ *
+ * The page's details come from the page (read by our server), never from the
+ * assistant, which can only say which category it is.
+ *
+ * @param {Context} ctx
+ * @param {{url: string, category?: string}} args
+ */
+async function lookUpLinkTool(ctx, args) {
+  if (!ctx.lib.linkFrom(args.url)) throw new ToolError('That is not a web address. Send the whole link, starting https://');
+  let found;
+  try {
+    found = await ctx.lookUpLink({ url: args.url, categoryId: args.category ? CATEGORY_IDS[args.category] : undefined });
+  } catch (error) {
+    throw new ToolError('That link cannot be looked up right now. Try search_media with its title.');
+  }
+  if (usable(found.exact)) {
+    const [entry] = await rememberResults(ctx, [found.exact]);
+    const status = statusOf(ctx.lib, entry);
+    return {
+      bestMatch: { ...ctx.lib.describeSwrl(found.exact), onMyList: status, match: 'exact' },
+      next: ['Not on list', 'Removed'].includes(status) ? 'Add it with add_swrl and this swrlID.' : 'It is already on the list: nothing to add.'
+    };
+  }
+  const guess = found.guess;
+  const read = guess.unread ? { pageNotRead: 'The site did not let us read the page, so this comes from its address only.' } : {};
+  if (!guess.title) {
+    return { ...read, next: 'There is no title to go on. Ask the user what it is, then use search_media.' };
+  }
+  const about = { title: guess.title, link: guess.url, ...(guess.site ? { site: guess.site } : {}) };
+  if (!usable(found.page)) {
+    return { page: about, ...read, next: 'It is not clear what this is. Ask the user, or decide from what you know, and call look_up_link again with a category.' };
+  }
+  // what I have, then what others saved from this page or by this title, then our sources
+  const paths = pathsFor(ctx.uid);
+  const key = found.page.details.page;
+  const [mine, samePage, sameTitle] = await Promise.all([
+    ctx.db.collection(paths.entries).get(),
+    ctx.db.collection('swrls').where('details.page.key', '==', key.key).limit(10).get(),
+    ctx.db.collection('swrls').where('details.page.titleKey', '==', key.titleKey).limit(10).get()
+  ]);
+  const own = mine.docs.map(doc => doc.data()).filter(entry => usable(entry) && !['Not on list', 'Removed'].includes(statusOf(ctx.lib, entry)));
+  const ownIDs = new Set(own.map(entry => entry.swrlID));
+  const candidates = [...own, ...samePage.docs.map(doc => doc.data()), ...sameTitle.docs.map(doc => doc.data()), ...found.candidates]
+    .filter(usable).map(data => ({ ...data, category: { id: data.category }, data }));
+  const matches = ctx.lib.linkMatches(guess, guess.title, found.categoryId, candidates, id => ownIDs.has(id));
+  const others = matches.filter(item => item.swrl.swrlID !== found.page.swrlID);
+  const remembered = [found.page, ...others.map(item => item.swrl.data)];
+  const entries = await rememberResults(ctx, remembered);
+  const pageStatus = statusOf(ctx.lib, entries[0]);
+  const same = others.find(item => item.match === 'same');
+  const alreadyMine = same && same.mine ? same.swrl.swrlID : ownIDs.has(found.page.swrlID) ? found.page.swrlID : undefined;
+  const sure = args.category ? 'chosen' : guess.confidence;
+  return {
+    page: { ...ctx.lib.describeSwrl(found.page), onMyList: pageStatus, categoryConfidence: sure },
+    ...(others.length ? {
+      alreadyKnown: others.map(item => ({
+        ...ctx.lib.describeSwrl(item.swrl.data), onMyList: statusOf(ctx.lib, entries[remembered.indexOf(item.swrl.data)]),
+        match: item.match === 'same' ? 'probably the same' : 'might be the same'
+      }))
+    } : {}),
+    ...read,
+    next: alreadyMine ? `It is already on the list as ${alreadyMine}: nothing to add.`
+      : same ? `Add ${same.swrl.swrlID} rather than the page: it is the same thing with fuller details.`
+        : others.length ? 'Check with the user whether one of alreadyKnown is the same thing; if not, add the page by its swrlID.'
+          : 'Add the page by its swrlID with add_swrl.'
+        + (sure === 'unsure' ? ' First check the category with the user; to change it, call look_up_link again with a category.' : '')
   };
 }
 
@@ -411,7 +500,7 @@ async function addSwrlTool(ctx, args) {
   // details only ever from the source (a search here) or from what is already saved
   const source = cached || (sharedSnap.exists ? sharedSnap.data() : undefined) || (entrySnap.exists ? entrySnap.data() : undefined);
   if (!source || source.swrlID !== swrlID || !source.details) {
-    throw new ToolError('Search for it first with search_media, then add it by the swrlID that gives.');
+    throw new ToolError('Find it first with search_media (or look_up_link for a web page), then add it by the swrlID that gives.');
   }
   const swrl = toSwrl(ctx.lib, source);
   const existing = entrySnap.exists ? entrySnap.data() : undefined;
@@ -520,7 +609,7 @@ async function swrlToFriendTool(ctx, args) {
   const cached = cacheSnap.exists && Array.isArray(cacheSnap.data().results)
     ? cacheSnap.data().results.find(data => data && data.swrlID === swrlID) : undefined;
   const source = (sharedSnap.exists ? sharedSnap.data() : undefined) || (entrySnap.exists ? entrySnap.data() : undefined) || cached;
-  if (!source || !source.details) throw new ToolError('Search for it first with search_media, then swrl it by the swrlID that gives.');
+  if (!source || !source.details) throw new ToolError('Find it first with search_media (or look_up_link for a web page), then swrl it by the swrlID that gives.');
   if (ctx.socialLimit && !ctx.socialLimit.take(ctx.uid)) {
     throw new ToolError(`That is ${MAX_SWRLS_TO_FRIENDS_PER_DAY} swrls to friends today. Try again tomorrow.`);
   }
@@ -588,6 +677,23 @@ const TOOLS = [
     handler: searchMediaTool
   },
   {
+    name: 'look_up_link',
+    scope: 'swrls:read',
+    config: {
+      title: 'Look up a link',
+      description: 'For any web link the user gives or you found (an event, exhibition, article, shop, restaurant, film page, ...), '
+        + 'above all for things search_media does not have. Reads the page, guesses its category and title, and says whether '
+        + 'the same thing is already on the list or known here, so nothing is added twice. Returns swrlIDs for add_swrl and '
+        + 'swrl_to_friend, and "next": what to do. Adds nothing itself. If the category is wrong, call it again with the right one.',
+      inputSchema: {
+        url: z.string().trim().min(4).max(2000).describe('The whole link'),
+        category: categoryInput.optional().describe('Only to correct the guess, or when you know: Watch, Read, Listen, Play, Eat, or Go (events, shows, exhibitions, days out)')
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true }
+    },
+    handler: lookUpLinkTool
+  },
+  {
     name: 'get_my_list',
     scope: 'swrls:read',
     config: {
@@ -628,7 +734,7 @@ const TOOLS = [
     scope: 'swrls:write',
     config: {
       title: 'Add to my list',
-      description: 'Put something on my list (under Later), by a swrlID from search_media, with my default visibility. '
+      description: 'Put something on my list (under Later), by a swrlID from search_media or look_up_link, with my default visibility. '
         + 'Optionally add a private note (only I see it) and labels. Something already on the list keeps its status.',
       inputSchema: {
         swrlID: z.string().max(200),
@@ -717,7 +823,8 @@ function buildServer(ctx, version) {
   const server = new McpServer({ name: 'swrl-list', version }, {
     instructions: 'Swrl List is the user\'s list of things to watch, read, listen to, play, eat at and go and see, '
       + 'and what friends recommended ("swrled") to them. Use search_media to find something and get its swrlID '
-      + 'before adding or recommending it. Never swrl something to a friend without the user\'s go-ahead.'
+      + 'before adding or recommending it. When you have a web link, or search_media does not have it (exhibitions, '
+      + 'one-off events, articles), use look_up_link with the page\'s address instead. Never swrl something to a friend without the user\'s go-ahead.'
   });
   TOOLS.filter(tool => auth.hasScope(ctx.scopes, tool.scope)).forEach(tool => {
     server.registerTool(tool.name, tool.config, (/** @type {any} */ args) => runTool(tool, ctx, args));
@@ -783,6 +890,7 @@ function mcpRouter(deps) {
     const ctx = {
       db, uid: req.uid, scopes: req.scopes, lib, fieldValue: deps.fieldValue,
       search: search => lib.searchMedia(search, AbortSignal.timeout(25000)),
+      lookUpLink: link => lib.lookUpLink(link, AbortSignal.timeout(25000)),
       random: Math.random, socialLimit
     };
     const { StreamableHTTPServerTransport } = require('@modelcontextprotocol/sdk/server/streamableHttp.js');

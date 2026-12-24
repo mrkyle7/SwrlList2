@@ -22,6 +22,17 @@ import { TmdbPerson } from "./tmdbPerson";
  * @property {string} [summaryNote] shown with an AI description ("Summarized with Gemini")
  */
 
+/**
+ * Where something added from a web page came from (model/linkPage.js).
+ *
+ * @typedef {Object} PageInfo
+ * @property {string} url
+ * @property {string} [site] the site's name
+ * @property {string} [kind] what it is: "Exhibition", "Article"
+ * @property {string} key the address without tracking, to find it again
+ * @property {string} titleKey its main title in plain lower case, to find the same thing from another page
+ */
+
 export class Details {
     /**
      * @param {string} id
@@ -88,6 +99,8 @@ export class Details {
         this.show = undefined;
         /** Only for albums and podcasts (model/music.js). @type {import('./music').MusicInfo | undefined} */
         this.music = undefined;
+        /** Only for things added from a web page. @type {PageInfo | undefined} */
+        this.page = undefined;
     }
 
     /**
@@ -114,14 +127,15 @@ export class Details {
                     });
                     if (Object.keys(music).length > 0) json[key] = music;
                 }
-            } else if (key === 'place') {
+            } else if (key === 'place' || key === 'page') {
                 // Firestore refuses undefined inside a map: keep only what is there
-                if (this.place) {
-                    const place = {};
-                    Object.keys(this.place).forEach(field => {
-                        if (this.place[field] !== undefined && this.place[field] !== null) place[field] = this.place[field];
+                const info = this[key];
+                if (info) {
+                    const kept = {};
+                    Object.keys(info).forEach(field => {
+                        if (info[field] !== undefined && info[field] !== null) kept[field] = info[field];
                     });
-                    if (Object.keys(place).length > 0) json[key] = place;
+                    if (Object.keys(kept).length > 0) json[key] = kept;
                 }
             } else if (key === 'links' || key === 'ratings' || key === 'networks'
                 || key === 'tMDBActors' || key === 'tMDBDirectors') {
@@ -208,6 +222,7 @@ export class Details {
         if (json.place && typeof json.place === 'object') details.place = { ...json.place };
         if (json.show && typeof json.show === 'object') details.show = { ...json.show };
         if (json.music && typeof json.music === 'object') details.music = { ...json.music };
+        if (json.page && typeof json.page === 'object') details.page = { ...json.page };
         return details;
     }
 

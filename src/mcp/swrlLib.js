@@ -15,6 +15,8 @@ import { placesFromSearch, PLACE_ID_PREFIX } from '../model/restaurant';
 import { showsFromSearch, SHOW_ID_PREFIX } from '../model/show';
 import { GO_MIN_LETTERS } from '../search/goSearch';
 import { getJson } from '../search/settle';
+import { knownLink, linkSwrl, readLink, sourceCandidates } from '../search/linkLookup';
+import { linkFrom } from '../model/linkPage';
 
 export { setApiBase } from './loopbackFetch';
 export { pickWeighted, PICKS, SWRLED_WEIGHT } from '../model/taste';
@@ -23,6 +25,8 @@ export { cleanLabel, addLabel, hasLabel, matchesLabels, labelsFromFirestore, MAX
 export { PrivateComment, MAX_PRIVATE_COMMENT_LENGTH } from '../model/privateComment';
 export { buildEntryWrite, buildSharedSwrlWrite } from '../model/listEntryWrite';
 export { categoryWords } from '../model/categoryWords';
+export { linkFrom, linkMatches, pageKey, mainTitle } from '../model/linkPage';
+export { normaliseTitle } from '../model/listMatches';
 export { Swrl, visibilityFromId, categoryFromId, typeFromId, typeLabel, Categories };
 
 /** A swrl as it is stored: `{type, category, swrlID, details}`. @typedef {{type: number, category: number, swrlID: string, details: Object}} SwrlData */
@@ -72,10 +76,37 @@ export async function searchMedia(search, signal) {
 }
 
 /**
+ * What a link is, the way the app's own paste and share work it out.
+ * `exact`: a source of ours knows the link by id, and this is that thing.
+ * Otherwise `guess` (model/linkPage.js), the page itself as a swrl (`page`,
+ * none without a title or a category) and `candidates` from our sources that
+ * may be the same thing.
+ *
+ * @param {{url: string, categoryId?: number}} link categoryId: the category the person says it is
+ * @param {AbortSignal} [signal]
+ * @return {Promise<{exact?: SwrlData, guess?: import('../model/linkPage').LinkGuess, categoryId?: number, page?: SwrlData, candidates: SwrlData[]}>}
+ */
+export async function lookUpLink(link, signal) {
+    const url = linkFrom(link.url);
+    if (!url) throw new Error('That is not a web address.');
+    const known = await knownLink(url, signal);
+    if (known && known.swrl) return { exact: known.swrl.toPartialFireStoreData(), candidates: [] };
+    const guess = await readLink(url, known && known.search ? known.search.query : '', signal);
+    const categoryId = link.categoryId || (known && known.search && known.search.category.id) || guess.categoryID;
+    if (!categoryId || !guess.title) return { guess, categoryId, candidates: [] };
+    const candidates = await sourceCandidates(guess, categoryId, guess.title, undefined, signal);
+    return {
+        guess, categoryId,
+        page: linkSwrl(guess, categoryId, guess.title).toPartialFireStoreData(),
+        candidates: candidates.map(swrl => swrl.toPartialFireStoreData())
+    };
+}
+
+/**
  * The few facts an assistant needs about a swrl.
  *
  * @param {SwrlData} data
- * @return {{swrlID: string, category: string, type: string, title: string, year?: string, by?: string, imageUrl?: string}}
+ * @return {{swrlID: string, category: string, type: string, title: string, year?: string, by?: string, imageUrl?: string, link?: string}}
  */
 export function describeSwrl(data) {
     const details = /** @type {any} */ (data.details || {});
@@ -87,10 +118,11 @@ export function describeSwrl(data) {
     return {
         swrlID: data.swrlID,
         category: category ? category.displayName : 'Unknown',
-        type: type ? type.displayName : 'unknown',
+        type: details.page && details.page.kind ? details.page.kind : type ? type.displayName : 'unknown',
         title: details.title || 'No title',
         ...(details.releaseYear && details.releaseYear !== 'unknown' ? { year: String(details.releaseYear) } : {}),
         ...(by && typeof by === 'string' ? { by } : {}),
-        ...(image ? { imageUrl: image } : {})
+        ...(image ? { imageUrl: image } : {}),
+        ...(details.page && details.page.url ? { link: details.page.url } : {})
     };
 }

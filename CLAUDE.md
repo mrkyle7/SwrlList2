@@ -89,7 +89,7 @@ tokens (`serverlib/mcpAuth.js`: grant looked up per request; Poppy agents also
 send `Poppy-Session`, `serverlib/poppySession.js`). `serverlib/discovery.js` publishes `/.well-known/poppy.json`, both
 protected-resource documents and the issuer's metadata (404 while OAuth is off).
 See `docs/mcp.md`.
-Tools: `search_media`, `get_my_list`, `pick_three_for_me` (read),
+Tools: `search_media`, `look_up_link` (any web page), `get_my_list`, `pick_three_for_me` (read),
 `add_swrl`, `update_swrl_status` (write), `list_friends`, `swrl_to_friend`
 (social, `destructiveHint`). Spec and owner steps: `docs/mcp.md`.
 
@@ -171,7 +171,7 @@ Tools: `search_media`, `get_my_list`, `pick_three_for_me` (read),
   Everything in `serverlib/auth.js` and `serverlib/mcp.js` builds its paths
   from the token's own uid (`pathsFor(ctx.uid)`); never add a tool input that
   names a uid, never take the uid, scopes or client from anything but the verified token (PAT row or OAuth claims), never take swrl details from a tool's input (`add_swrl` saves
-  only what `search_media` found or what is already saved), and check swrl ids
+  only what `search_media` or `look_up_link` found or what is already saved; `look_up_link` takes an address and a category, never a title), and check swrl ids
   against `SWRL_ID` before they go in a path. Only token hashes are stored;
   no client may read or write `apiTokens` or `oauthArtifacts` (rules deny both).
 - **`firestore.rules` and the indexes are applied by hand** in the Firebase
@@ -199,6 +199,10 @@ Tools: `search_media`, `get_my_list`, `pick_three_for_me` (read),
   BGG issues the key; flip it to `false` then.
   Never put an API key in `src/`; local runs need them as environment
   variables.
+- **`/api/v1/link` fetches addresses anyone sends** (`serverlib/linkPage.js`, adding
+  from a link): keep its checks (https and public addresses only, on every
+  redirect; size, time and rate limits; no regular expressions over the whole
+  page), and answer only the page's own facts, never its HTML.
 - **Infrastructure changes go through `terraform/`**, not `gcloud` by hand —
   the next apply undoes manual changes. Secret values never go in terraform:
   GitHub Actions secrets are copied into Secret Manager by the deploy job.

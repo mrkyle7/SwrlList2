@@ -582,7 +582,7 @@ input[type="search"]::-webkit-search-decoration {
     position: absolute;
 }
 
-#swrlList, #searchResults, #searchView, #recommend, #recommendationList, #swrlFullPage, #savedSearches, #friendsView, #settingsView, #connectView, #aboutView {
+#swrlList, #searchResults, #searchView, #recommend, #recommendationList, #swrlFullPage, #savedSearches, #friendsView, #settingsView, #connectView, #linkView, #aboutView {
     position: absolute;
     bottom: 0;
     left: 0;
@@ -612,7 +612,7 @@ input[type="search"]::-webkit-search-decoration {
     display: contents;
 }
 
-#recommend, #swrlFullPage, #savedSearches, #friendsView, #settingsView, #connectView, #aboutView {
+#recommend, #swrlFullPage, #savedSearches, #friendsView, #settingsView, #connectView, #linkView, #aboutView {
     top: 56px;
     overflow: scroll;
 }
@@ -1647,13 +1647,13 @@ input[type="search"]::-webkit-search-decoration {
     #searchResults, #searchView, #savedSearchesCard {
         top: 156px;
     }
-    #recommend, #swrlFullPage, #savedSearches, #friendsView, #settingsView, #connectView, #aboutView {
+    #recommend, #swrlFullPage, #savedSearches, #friendsView, #settingsView, #connectView, #linkView, #aboutView {
         top: 56px;
     }
     .main .section {
         padding-left: 0px;
     }
-    .main .section, #centre, .tabs, #swrlSearchBar, .swrlsContainer, #recommend, #swrlFullPage, #friendsView, #settingsView, #connectView, #aboutView, #loggingInView {
+    .main .section, #centre, .tabs, #swrlSearchBar, .swrlsContainer, #recommend, #swrlFullPage, #friendsView, #settingsView, #connectView, #linkView, #aboutView, #loggingInView {
         margin-left: auto;
         margin-right: auto;
         width: 640px;
@@ -4794,7 +4794,7 @@ button.pageActionPrimary:hover {
     }
 
     .tabs, #swrlList, #recommendationList, #savedSearches, #searchResults, #recommend,
-    #friendsView, #settingsView, #connectView, #aboutView, #loggingInView, #loggingInAnonymousView, #loadingView {
+    #friendsView, #settingsView, #connectView, #linkView, #aboutView, #loggingInView, #loggingInAnonymousView, #loadingView {
         left: 0;
         right: 0;
         box-sizing: border-box;
@@ -4811,7 +4811,7 @@ button.pageActionPrimary:hover {
     }
 
     /* forms and reading screens stay a comfortable width */
-    #friendsView, #settingsView, #connectView, #aboutView, #recommend {
+    #friendsView, #settingsView, #connectView, #linkView, #aboutView, #recommend {
         max-width: 800px;
     }
 
@@ -7987,4 +7987,231 @@ body.imageViewerOpen {
 
 #connectedAgentsList .settingsRow + .settingsRow {
     border-top: 1px solid #eceef1;
+}
+
+/* --- Add from a link (/share?url=..., views/addFromLink.js) ---------------------------------
+   What we already have that may be the same thing, then the page as a card to check: title,
+   category, Add. Buttons are the Connect screen's. */
+#linkView {
+    background: #f4f5f7;
+}
+
+.linkContent {
+    box-sizing: border-box;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 12px 16px 48px;
+    overflow: visible;
+}
+
+.linkHeading {
+    margin: 8px 4px 10px;
+    color: #222222;
+    font-size: 20px;
+    font-weight: 700;
+    text-align: left;
+}
+
+.linkMatchList {
+    margin: 0 0 20px;
+    overflow: hidden;
+    border: 1px solid #e3e6ea;
+    border-radius: 16px;
+    background: #fff;
+}
+
+.linkMatchList .swrl.swrlCard:last-child {
+    border-bottom: 0;
+}
+
+.linkForm {
+    margin: 0;
+    padding: 16px;
+    border: 1px solid #e3e6ea;
+    border-radius: 16px;
+    background: #fff;
+}
+
+.linkPage {
+    display: flex;
+    gap: 14px;
+}
+
+.linkImage {
+    flex: none;
+    width: 84px;
+    height: 126px;
+    border-radius: 8px;
+    background: #eceef1;
+    object-fit: cover;
+}
+
+.linkPageText {
+    flex: 1;
+    min-width: 0;
+}
+
+.linkLabel {
+    display: block;
+    margin: 0 0 6px;
+    padding: 0;
+    color: #222222;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+#linkView .linkTitle {
+    box-sizing: border-box;
+    width: 100%;
+    height: 48px;
+    margin: 0;
+    padding: 0 12px;
+    border: 1px solid #8a9099;
+    border-radius: 10px;
+    background: #fff;
+    color: #222222;
+    font-family: inherit;
+    font-size: 16px;
+}
+
+#linkView .linkTitle:focus-visible {
+    outline: 3px solid var(--swrl-blue-strong);
+    outline-offset: 1px;
+}
+
+.linkSite, .linkHint, .linkNote {
+    margin: 8px 0 0;
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1.4;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.linkNote {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #fff1d6;
+    color: #6b4500;
+}
+
+.linkCategoryField {
+    min-width: 0;
+    margin: 20px 0 0;
+    padding: 0;
+    border: 0;
+}
+
+.linkCategories {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.linkCategory {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-sizing: border-box;
+    min-height: 48px;
+    border: 2px solid #d5d9de;
+    border-radius: 12px;
+    background: #fff;
+    color: #222222;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.linkCategory:hover {
+    background: #f4f5f7;
+}
+
+.linkCategory input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.linkCategory img {
+    width: 20px;
+    height: 20px;
+    filter: brightness(0) opacity(0.75);
+}
+
+/* picked: a dark ring and the category's colour, so not colour alone */
+.linkCategory:has(input:checked) {
+    border-color: #222222;
+    background: color-mix(in srgb, var(--category) 28%, #fff);
+    font-weight: 700;
+}
+
+.linkCategory:has(input:focus-visible) {
+    outline: 3px solid var(--swrl-blue-strong);
+    outline-offset: 2px;
+}
+
+.linkHint:empty {
+    display: none;
+}
+
+/* the same thing is above: its own Add is the main one */
+.linkSecond .connectApprove {
+    background: #fff;
+    color: var(--swrl-pink-strong);
+}
+
+.linkSecond .connectApprove:hover:not(:disabled) {
+    background: #fff3f6;
+    border-color: var(--swrl-pink-strong);
+}
+
+#linkForm .connectDeny:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.pasteLink {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    margin: 4px 0 0;
+    padding: 0 18px;
+    border: 2px solid var(--swrl-pink-strong);
+    border-radius: 22px;
+    background: #fff;
+    color: var(--swrl-pink-strong);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.pasteLink.hidden {
+    display: none;
+}
+
+.pasteLink:hover {
+    background: #fff3f6;
+}
+
+.pasteLink:focus-visible {
+    outline: 3px solid var(--swrl-blue-strong);
+    outline-offset: 2px;
+}
+
+.pasteLink svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }

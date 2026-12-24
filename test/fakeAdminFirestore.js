@@ -157,12 +157,20 @@ class FakeQuery {
         this.db = db;
         this.path = path;
         this.filters = filters;
+        this.max = Infinity;
     }
 
     /** @param {string} field @param {string} op @param {any} value */
     where(field, op, value) {
         if (op !== '==' && op !== 'array-contains') throw new Error('Unsupported operator ' + op);
         return new FakeQuery(this.db, this.path, [...this.filters, { field, op, value }]);
+    }
+
+    /** @param {number} count */
+    limit(count) {
+        const query = new FakeQuery(this.db, this.path, this.filters);
+        query.max = count;
+        return query;
     }
 
     /** @param {string} [id] */
@@ -176,9 +184,11 @@ class FakeQuery {
             .filter(path => path.startsWith(this.path + '/') && segments(path).length === depth)
             .filter(path => this.filters.every(({ field, op, value }) => {
                 const data = this.db.store.get(path);
-                return op === '==' ? data[field] === value : Array.isArray(data[field]) && data[field].includes(value);
+                const found = field.split('.').reduce((/** @type {any} */ at, name) => (at ? at[name] : undefined), data);
+                return op === '==' ? found === value : Array.isArray(found) && found.includes(value);
             }))
             .sort()
+            .slice(0, this.max)
             .map(path => this.db._snapshot(path));
         return { docs, empty: docs.length === 0, size: docs.length };
     }

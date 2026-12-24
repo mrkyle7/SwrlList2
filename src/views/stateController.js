@@ -17,9 +17,11 @@ import { SavedSearches } from "./savedSearches";
 import { FriendsScreen } from "../screens/friendsScreen";
 import { Friends } from "./friends";
 import { SettingsScreen } from "../screens/settingsScreen";
+import { LinkScreen } from "../screens/linkScreen";
 import { ConnectScreen } from "../screens/connectScreen";
 import { Settings } from "./settings";
 import { Connect } from "./connect";
+import { AddFromLink } from "./addFromLink";
 import { AboutScreen } from "../screens/aboutScreen";
 import { About } from "./about";
 import { sortFromId } from "../constants/Sort";
@@ -65,6 +67,7 @@ export class StateController {
         this.friendsScreen = new FriendsScreen(this);
         this.settingsScreen = new SettingsScreen(this);
         this.connectScreen = new ConnectScreen(this);
+        this.linkScreen = new LinkScreen(this);
         this.aboutScreen = new AboutScreen(this);
         //views
         this.homeView = new Home(this);
@@ -83,6 +86,7 @@ export class StateController {
         this.friendsView = new Friends(this);
         this.settingsView = new Settings(this);
         this.connectView = new Connect(this);
+        this.linkView = new AddFromLink(this);
         this.aboutView = new About(this);
         //states
         /** @type {State[]} */
@@ -181,6 +185,8 @@ export class StateController {
             key = 'settings'; name = 'settings';
         } else if (screen === this.connectScreen) {
             name = 'connect';
+        } else if (screen === this.linkScreen) {
+            key = 'search'; name = 'link';
         } else if (screen === this.aboutScreen) {
             key = 'about'; name = 'about';
         } else if (screen === this.swrlerListScreen) {
